@@ -487,10 +487,23 @@
       cursor: pointer;
     }
 
+    .tool-pill.active-marker {
+      background: #d97706;
+      border-color: #d97706;
+      color: #fff;
+    }
+
+    .reader-hint {
+      text-align: center;
+      font-size: 11px;
+      opacity: 0.72;
+      padding: 4px 12px;
+    }
+
     .reader-body {
       flex: 1;
       overflow-y: auto;
-      padding: 20px 16px 40px;
+      padding: 16px 16px 40px;
       display: flex;
       justify-content: center;
     }
@@ -508,12 +521,35 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    .reflow-container p {
+    .reflow-para {
+      position: relative;
       margin-bottom: 1.15em;
-      text-align: left;
+      padding: 4px 8px 4px 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .reflow-para:hover {
+      background: rgba(217, 119, 6, 0.08);
+    }
+
+    .reflow-para.has-marker {
+      background: rgba(217, 119, 6, 0.14);
+      border-left: 3px solid #d97706;
+    }
+
+    .para-bullet {
+      position: absolute;
+      left: 8px;
+      top: 0.15em;
+      color: #d97706;
+      font-weight: 800;
+      font-size: 1.05em;
     }
 
     .pdf-canvas-wrap {
+      position: relative;
       width: 100%;
       max-width: 860px;
       display: flex;
@@ -521,11 +557,48 @@
       align-items: center;
     }
 
-    .pdf-canvas-wrap canvas {
+    .pdf-stage {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .pdf-stage canvas {
       max-width: 100%;
       height: auto !important;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
       border-radius: 4px;
+      display: block;
+    }
+
+    .page-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .page-pin-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #d97706;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+      border: 2px solid #fff;
+    }
+
+    .page-pin-stem {
+      width: 3px;
+      height: 8px;
+      background: #d97706;
     }
 
     .reader-footer {
@@ -658,19 +731,33 @@
       </div>
     </div>
 
-    <div class="reader-toolbar" id="reflowControls">
-      <button class="tool-pill" id="fontDecBtn">A-</button>
-      <button class="tool-pill" id="fontIncBtn">A+</button>
-      <button class="tool-pill" id="fontFamilyBtn">Serif / Sans</button>
-      <button class="tool-pill" onclick="setReaderTheme('light')">Claro</button>
-      <button class="tool-pill" onclick="setReaderTheme('sepia')">Sepia</button>
-      <button class="tool-pill" onclick="setReaderTheme('dark')">Oscuro</button>
+    <div class="reader-toolbar">
+      <button class="tool-pill" id="jumpToMarkerBtn" style="display:none;">📍 Ir a marca</button>
+      <button class="tool-pill" id="clearMarkerBtn" style="display:none;">✕ Quitar marca</button>
+      <span id="reflowOnlyTools" style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <button class="tool-pill" id="fontDecBtn">A-</button>
+        <button class="tool-pill" id="fontIncBtn">A+</button>
+        <button class="tool-pill" id="fontFamilyBtn">Serif / Sans</button>
+        <button class="tool-pill" onclick="setReaderTheme('light')">Claro</button>
+        <button class="tool-pill" onclick="setReaderTheme('sepia')">Sepia</button>
+        <button class="tool-pill" onclick="setReaderTheme('dark')">Oscuro</button>
+      </span>
+    </div>
+
+    <div class="reader-hint" id="readerHint">
+      Toca cualquier párrafo para poner o quitar tu punto de lectura.
     </div>
 
     <div class="reader-body" id="readerBody">
       <div class="reflow-container" id="reflowView"></div>
       <div class="pdf-canvas-wrap" id="pdfView" style="display:none;">
-        <canvas id="pdfCanvas"></canvas>
+        <div class="pdf-stage" id="pdfStage">
+          <canvas id="pdfCanvas"></canvas>
+          <div class="page-pin" id="pagePin" style="display:none;">
+            <div class="page-pin-dot">•</div>
+            <div class="page-pin-stem"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -684,20 +771,17 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Configuración de PDF.js
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // Registro Service Worker para funcionamiento offline
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
       });
     }
 
-    // Indicador de conexión
     function updateOnlineStatus() {
       const el = document.getElementById('netStatus');
       if (navigator.onLine) {
@@ -712,7 +796,6 @@
     window.addEventListener('offline', updateOnlineStatus);
     updateOnlineStatus();
 
-    // Base de datos local IndexedDB
     const DB_NAME = 'BibliotecaPersonalPDF_DB';
     const DB_VERSION = 1;
     let db;
@@ -738,7 +821,8 @@
       readerMode: 'reflow',
       fontSize: 18,
       fontSans: false,
-      theme: 'light'
+      theme: 'light',
+      scrollToMarkedPara: false
     };
 
     function openDB() {
@@ -804,10 +888,9 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2600);
+      setTimeout(() => t.classList.remove('show'), 2400);
     }
 
-    // Renderizar portada desde una página del PDF
     async function renderPdfPageAsCover(arrayBuffer, pageNumber = 1) {
       try {
         const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
@@ -829,7 +912,6 @@
       }
     }
 
-    // Importar archivos PDF
     document.getElementById('importBtn').addEventListener('click', () => {
       document.getElementById('pdfFileInput').click();
     });
@@ -859,6 +941,7 @@
           favorite: false,
           currentPage: 1,
           totalPages: numPages,
+          readingMarker: null,
           lastRead: Date.now(),
           addedAt: Date.now()
         };
@@ -872,7 +955,6 @@
       showToast('Libros guardados sin conexión');
     });
 
-    // Renderizado de pestañas de secciones
     function renderSections() {
       const bar = document.getElementById('sectionsBar');
       const staticTabs = [
@@ -905,7 +987,6 @@
       renderBooks();
     }
 
-    // Renderizado de estantería de libros
     function renderBooks() {
       const container = document.getElementById('booksContainer');
       const titleEl = document.getElementById('currentSectionTitle');
@@ -953,6 +1034,9 @@
       container.innerHTML = `<div class="books-grid">${filtered
         .map((book) => {
           const pct = Math.min(100, Math.round(((book.currentPage || 1) / (book.totalPages || 1)) * 100));
+          const markerTag = book.readingMarker
+            ? ` • 📍 Pág. ${book.readingMarker.page}`
+            : '';
           const coverHtml = book.cover
             ? `<img src="${book.cover}" alt="${book.title}" loading="lazy" />`
             : `<div class="cover-fallback">
@@ -975,7 +1059,7 @@
                 <span class="book-section-label">${book.section || 'General'}</span>
                 <div class="book-title" onclick="openReader('${book.id}')">${book.title}</div>
                 <div class="book-meta">
-                  <span>Pág. ${book.currentPage || 1}/${book.totalPages || 1}</span>
+                  <span>Pág. ${book.currentPage || 1}/${book.totalPages || 1}${markerTag}</span>
                   <span>${pct}%</span>
                 </div>
               </div>
@@ -993,7 +1077,6 @@
       renderBooks();
     }
 
-    // Modales
     function openModal(id) {
       document.getElementById(id).classList.add('open');
     }
@@ -1090,7 +1173,113 @@
       showToast('Libro eliminado');
     });
 
-    // LECTOR DUAL PDF (TEXTO ADAPTABLE + PÁGINA PDF)
+    // MARCADOR DE LECTURA
+    function updateMarkerButtons() {
+      const jumpBtn = document.getElementById('jumpToMarkerBtn');
+      const clearBtn = document.getElementById('clearMarkerBtn');
+      const marker = state.currentBook && state.currentBook.readingMarker;
+      if (marker) {
+        jumpBtn.style.display = 'inline-block';
+        jumpBtn.textContent = `📍 Ir a marca (Pág. ${marker.page})`;
+        clearBtn.style.display = 'inline-block';
+      } else {
+        jumpBtn.style.display = 'none';
+        clearBtn.style.display = 'none';
+      }
+    }
+
+    async function setParagraphMarker(paraIndex) {
+      if (!state.currentBook) return;
+      const current = state.currentBook.readingMarker;
+      if (current && current.mode === 'reflow' && current.page === state.currentPage && current.paraIndex === paraIndex) {
+        state.currentBook.readingMarker = null;
+        await dbPut('books', state.currentBook);
+        updateMarkerButtons();
+        await renderCurrentPage();
+        showToast('Marca quitada');
+        return;
+      }
+
+      state.currentBook.readingMarker = {
+        mode: 'reflow',
+        page: state.currentPage,
+        paraIndex
+      };
+      await dbPut('books', state.currentBook);
+      updateMarkerButtons();
+      await renderCurrentPage();
+      showToast(`Punto marcado en Pág. ${state.currentPage}`);
+    }
+
+    function renderPagePin() {
+      const pinEl = document.getElementById('pagePin');
+      const marker = state.currentBook && state.currentBook.readingMarker;
+      if (marker && marker.mode === 'pdf' && marker.page === state.currentPage) {
+        pinEl.style.left = `${marker.xPct}%`;
+        pinEl.style.top = `${marker.yPct}%`;
+        pinEl.style.display = 'flex';
+      } else {
+        pinEl.style.display = 'none';
+      }
+    }
+
+    document.getElementById('pdfStage').addEventListener('click', async (e) => {
+      if (!state.currentBook || state.readerMode !== 'pdf') return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const xPct = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
+      const yPct = Math.max(4, Math.min(98, ((e.clientY - rect.top) / rect.height) * 100));
+
+      const current = state.currentBook.readingMarker;
+      if (
+        current &&
+        current.mode === 'pdf' &&
+        current.page === state.currentPage &&
+        Math.abs(current.xPct - xPct) < 4 &&
+        Math.abs(current.yPct - yPct) < 4
+      ) {
+        state.currentBook.readingMarker = null;
+        await dbPut('books', state.currentBook);
+        updateMarkerButtons();
+        renderPagePin();
+        showToast('Marca quitada');
+        return;
+      }
+
+      state.currentBook.readingMarker = {
+        mode: 'pdf',
+        page: state.currentPage,
+        xPct,
+        yPct
+      };
+      await dbPut('books', state.currentBook);
+      updateMarkerButtons();
+      renderPagePin();
+      showToast(`Punto marcado en Pág. ${state.currentPage}`);
+    });
+
+    document.getElementById('jumpToMarkerBtn').addEventListener('click', async () => {
+      const marker = state.currentBook && state.currentBook.readingMarker;
+      if (!marker) return;
+      if (marker.mode === 'reflow' || marker.mode === 'pdf') {
+        state.readerMode = marker.mode;
+        document.getElementById('modeReflowBtn').classList.toggle('active', state.readerMode === 'reflow');
+        document.getElementById('modePdfBtn').classList.toggle('active', state.readerMode === 'pdf');
+      }
+      state.currentPage = Math.min(Math.max(1, marker.page), state.totalPages);
+      state.scrollToMarkedPara = true;
+      await renderCurrentPage();
+    });
+
+    document.getElementById('clearMarkerBtn').addEventListener('click', async () => {
+      if (!state.currentBook) return;
+      state.currentBook.readingMarker = null;
+      await dbPut('books', state.currentBook);
+      updateMarkerButtons();
+      await renderCurrentPage();
+      showToast('Marca eliminada');
+    });
+
+    // LECTOR DUAL PDF
     async function openReader(id) {
       const book = state.books.find((b) => b.id === id);
       const fileRecord = await dbGet('files', id);
@@ -1109,8 +1298,21 @@
       const loadingTask = pdfjsLib.getDocument({ data: fileRecord.buffer.slice(0) });
       state.pdfDoc = await loadingTask.promise;
       state.totalPages = state.pdfDoc.numPages;
-      state.currentPage = Math.min(Math.max(1, book.currentPage || 1), state.totalPages);
 
+      if (book.readingMarker && book.readingMarker.page) {
+        state.currentPage = Math.min(Math.max(1, book.readingMarker.page), state.totalPages);
+        if (book.readingMarker.mode === 'reflow' || book.readingMarker.mode === 'pdf') {
+          state.readerMode = book.readingMarker.mode;
+          document.getElementById('modeReflowBtn').classList.toggle('active', state.readerMode === 'reflow');
+          document.getElementById('modePdfBtn').classList.toggle('active', state.readerMode === 'pdf');
+        }
+        state.scrollToMarkedPara = true;
+      } else {
+        state.currentPage = Math.min(Math.max(1, book.currentPage || 1), state.totalPages);
+        state.scrollToMarkedPara = false;
+      }
+
+      updateMarkerButtons();
       await renderCurrentPage();
     }
 
@@ -1125,12 +1327,14 @@
       state.currentBook.totalPages = state.totalPages;
       await dbPut('books', state.currentBook);
 
-      document.getElementById('readerBody').scrollTop = 0;
+      const marker = state.currentBook.readingMarker;
 
       if (state.readerMode === 'reflow') {
         document.getElementById('reflowView').style.display = 'block';
         document.getElementById('pdfView').style.display = 'none';
-        document.getElementById('reflowControls').style.display = 'flex';
+        document.getElementById('reflowOnlyTools').style.display = 'inline-flex';
+        document.getElementById('readerHint').textContent =
+          'Toca cualquier párrafo para poner o quitar tu punto de lectura.';
 
         const textContent = await page.getTextContent();
         const items = textContent.items;
@@ -1153,14 +1357,39 @@
 
         const reflowEl = document.getElementById('reflowView');
         if (!paragraphs.length) {
-          reflowEl.innerHTML = `<p style="opacity:0.75; font-style:italic;">Esta página parece ser una imagen escaneada sin capa de texto. Cambia a <strong>Página PDF</strong> en la barra superior para verla ajustada a tu pantalla.</p>`;
+          reflowEl.innerHTML = `<p style="opacity:0.75; font-style:italic; padding:12px;">Esta página parece ser una imagen escaneada sin capa de texto. Cambia a <strong>Página PDF</strong> en la barra superior para verla ajustada a tu pantalla y marcar puntos.</p>`;
         } else {
-          reflowEl.innerHTML = paragraphs.map((p) => `<p>${p}</p>`).join('');
+          reflowEl.innerHTML = paragraphs
+            .map((p, idx) => {
+              const isMarked =
+                marker &&
+                marker.mode === 'reflow' &&
+                marker.page === state.currentPage &&
+                marker.paraIndex === idx;
+              return `<div class="reflow-para ${isMarked ? 'has-marker' : ''}" data-para-idx="${idx}" onclick="setParagraphMarker(${idx})">${
+                isMarked ? '<span class="para-bullet">•</span>' : ''
+              }${p}</div>`;
+            })
+            .join('');
+        }
+
+        if (state.scrollToMarkedPara && marker && marker.mode === 'reflow' && marker.page === state.currentPage) {
+          const targetEl = reflowEl.querySelector(`[data-para-idx="${marker.paraIndex}"]`);
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            document.getElementById('readerBody').scrollTop = 0;
+          }
+          state.scrollToMarkedPara = false;
+        } else {
+          document.getElementById('readerBody').scrollTop = 0;
         }
       } else {
         document.getElementById('reflowView').style.display = 'none';
         document.getElementById('pdfView').style.display = 'flex';
-        document.getElementById('reflowControls').style.display = 'none';
+        document.getElementById('reflowOnlyTools').style.display = 'none';
+        document.getElementById('readerHint').textContent =
+          'Toca en cualquier parte de la página para colocar o quitar tu punto marcador.';
 
         const canvas = document.getElementById('pdfCanvas');
         const ctx = canvas.getContext('2d');
@@ -1172,6 +1401,8 @@
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         await page.render({ canvasContext: ctx, viewport }).promise;
+        renderPagePin();
+        document.getElementById('readerBody').scrollTop = 0;
       }
     }
 
@@ -1235,7 +1466,6 @@
       renderBooks();
     });
 
-    // Inicialización
     async function loadLibrary() {
       const savedSections = await dbGet('meta', 'sections');
       if (savedSections && Array.isArray(savedSections.value)) {
