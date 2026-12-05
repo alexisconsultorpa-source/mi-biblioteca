@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Mi Biblioteca PDF</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f5f2;
+      --surface: #ffffff;
+      --surface-alt: #efede8;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e0d8;
+      --accent: #1e293b;
+      --accent-warm: #d97706;
+      --danger: #dc2626;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HEADER */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .header-top {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fbbf24;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .offline-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .offline-pill.is-offline { background: #fef3c7; color: #92400e; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 240px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 280px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px 8px 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-box input:focus { border-color: var(--accent); background: #fff; }
+    .search-box span {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+
+    /* SECCIONES */
+    .sections-bar {
+      max-width: 1120px;
+      margin: 12px auto 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .sections-bar::-webkit-scrollbar { display: none; }
+
+    .chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .chip-add {
+      border-style: dashed;
+      color: var(--accent-warm);
+      border-color: #fcd34d;
+      background: #fffbeb;
+    }
+
+    /* GRID DE LIBROS */
+    main {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+      flex: 1;
+    }
+
+    .section-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 20px 16px;
+    }
+
+    @media (min-width: 640px) {
+      .books-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 24px 20px; }
+    }
+
+    .book-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+    }
+
+    .book-card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12); }
+
+    .cover-wrap {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      background: #e2e8f0;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(145deg, #1e293b 0%, #334155 100%);
+      color: #f8fafc;
+    }
+
+    .cover-fallback .tag {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .cover-fallback .title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .cover-fallback .author {
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .card-badges {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(15, 23, 42, 0.68);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .icon-btn.fav-active { color: #fbbf24; }
+
+    .progress-bar {
+      height: 4px;
+      background: #e2e8f0;
+      width: 100%;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-warm);
+      transition: width 0.3s ease;
+    }
+
+    .book-info {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .book-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-warm);
+    }
+
+    .book-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .book-meta {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 56px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+    }
+    .empty-state h2 { font-size: 18px; margin-bottom: 8px; }
+    .empty-state p { font-size: 14px; color: var(--text-muted); margin-bottom: 18px; max-width: 420px; margin-inline: auto; }
+
+    /* MODALES */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal h3 { font-size: 17px; font-weight: 700; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .form-group input, .form-group select {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* LECTOR PDF PANTALLA COMPLETA */
+    .reader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: #ffffff;
+      color: #1e293b;
+      display: none;
+      flex-direction: column;
+    }
+    .reader-overlay.open { display: flex; }
+
+    .reader-overlay.theme-sepia { background: #f4ecd8; color: #433422; }
+    .reader-overlay.theme-dark { background: #111827; color: #e5e7eb; }
+
+    .reader-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+      flex-wrap: wrap;
+    }
+
+    .reader-title {
+      font-size: 14px;
+      font-weight: 700;
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(128, 128, 128, 0.14);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: inherit;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .reader-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .tool-pill {
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      background: transparent;
+      color: inherit;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reader-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .reflow-container {
+      width: 100%;
+      max-width: 680px;
+      font-size: 18px;
+      line-height: 1.7;
+      font-family: Georgia, "Times New Roman", serif;
+      word-wrap: break-word;
+    }
+
+    .reflow-container.sans {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .reflow-container p {
+      margin-bottom: 1.15em;
+      text-align: left;
+    }
+
+    .pdf-canvas-wrap {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pdf-canvas-wrap canvas {
+      max-width: 100%;
+      height: auto !important;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+      border-radius: 4px;
+    }
+
+    .reader-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-top: 1px solid rgba(128, 128, 128, 0.2);
+      gap: 12px;
+    }
+
+    .page-indicator {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">B</div>
+        <div>
+          <h1>Mi Biblioteca PDF</h1>
+        </div>
+        <span id="netStatus" class="offline-pill">100% Offline Listo</span>
+      </div>
+
+      <div class="header-actions">
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="search" id="searchInput" placeholder="Buscar título o autor..." />
+        </div>
+        <input type="file" id="pdfFileInput" accept="application/pdf" multiple hidden />
+        <button class="btn btn-primary" id="importBtn">+ Importar PDF</button>
+      </div>
+    </div>
+
+    <nav class="sections-bar" id="sectionsBar"></nav>
+  </header>
+
+  <main>
+    <div class="section-meta">
+      <span id="currentSectionTitle">Todos los libros</span>
+      <span id="booksCount">0 libros</span>
+    </div>
+    <div id="booksContainer"></div>
+  </main>
+
+  <!-- MODAL NUEVA SECCIÓN -->
+  <div class="modal-backdrop" id="sectionModal">
+    <div class="modal">
+      <h3>Nueva sección temática</h3>
+      <div class="form-group">
+        <label for="newSectionName">Nombre de la sección (ej. Historia, Ciencias, Ciencia Ficción)</label>
+        <input type="text" id="newSectionName" placeholder="Escribe el nombre..." />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('sectionModal')">Cancelar</button>
+        <button class="btn btn-primary" id="saveSectionBtn">Crear sección</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR LIBRO / PORTADA / SECCIÓN -->
+  <div class="modal-backdrop" id="editBookModal">
+    <div class="modal">
+      <h3>Organizar libro</h3>
+      <input type="hidden" id="editBookId" />
+      <div class="form-group">
+        <label for="editBookTitle">Título del libro</label>
+        <input type="text" id="editBookTitle" />
+      </div>
+      <div class="form-group">
+        <label for="editBookAuthor">Autor / Nota breve</label>
+        <input type="text" id="editBookAuthor" placeholder="Autor o referencia" />
+      </div>
+      <div class="form-group">
+        <label for="editBookSection">Sección temática</label>
+        <select id="editBookSection"></select>
+      </div>
+      <div class="form-group">
+        <label for="editCoverPage">Usar página del PDF como portada (N° de página)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="editCoverPage" min="1" value="1" style="width:100px;" />
+          <button class="btn" type="button" id="renderCoverPageBtn">Generar portada</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="editCustomCoverInput">O subir imagen de portada personalizada</label>
+        <input type="file" id="editCustomCoverInput" accept="image/*" />
+      </div>
+      <div class="modal-actions" style="justify-content: space-between;">
+        <button class="btn btn-danger" type="button" id="deleteBookBtn">Eliminar</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" type="button" onclick="closeModal('editBookModal')">Cerrar</button>
+          <button class="btn btn-primary" type="button" id="saveBookBtn">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LECTOR DUAL -->
+  <div class="reader-overlay" id="readerOverlay">
+    <div class="reader-header">
+      <button class="btn" id="closeReaderBtn">← Biblioteca</button>
+      <div class="reader-title" id="readerBookTitle">Título</div>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modeReflowBtn">Texto Adaptable</button>
+        <button class="mode-btn" id="modePdfBtn">Página PDF</button>
+      </div>
+    </div>
+
+    <div class="reader-toolbar" id="reflowControls">
+      <button class="tool-pill" id="fontDecBtn">A-</button>
+      <button class="tool-pill" id="fontIncBtn">A+</button>
+      <button class="tool-pill" id="fontFamilyBtn">Serif / Sans</button>
+      <button class="tool-pill" onclick="setReaderTheme('light')">Claro</button>
+      <button class="tool-pill" onclick="setReaderTheme('sepia')">Sepia</button>
+      <button class="tool-pill" onclick="setReaderTheme('dark')">Oscuro</button>
+    </div>
+
+    <div class="reader-body" id="readerBody">
+      <div class="reflow-container" id="reflowView"></div>
+      <div class="pdf-canvas-wrap" id="pdfView" style="display:none;">
+        <canvas id="pdfCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="reader-footer">
+      <button class="btn" id="prevPageBtn">◀ Anterior</button>
+      <span class="page-indicator" id="pageIndicator">Página 1 de 1</span>
+      <button class="btn" id="nextPageBtn">Siguiente ▶</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Configuración de PDF.js
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // Registro Service Worker para funcionamiento offline
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    // Indicador de conexión
+    function updateOnlineStatus() {
+      const el = document.getElementById('netStatus');
+      if (navigator.onLine) {
+        el.textContent = 'Offline Listo';
+        el.classList.remove('is-offline');
+      } else {
+        el.textContent = 'Modo Sin Internet';
+        el.classList.add('is-offline');
+      }
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+
+    // Base de datos local IndexedDB
+    const DB_NAME = 'BibliotecaPersonalPDF_DB';
+    const DB_VERSION = 1;
+    let db;
+
+    const DEFAULT_SECTIONS = [
+      'Historia',
+      'Ciencias',
+      'Ciencia Ficción',
+      'Filosofía y Ensayos',
+      'Capacitación',
+      'General'
+    ];
+
+    let state = {
+      sections: [...DEFAULT_SECTIONS],
+      activeFilter: 'ALL',
+      searchQuery: '',
+      books: [],
+      currentBook: null,
+      pdfDoc: null,
+      currentPage: 1,
+      totalPages: 1,
+      readerMode: 'reflow',
+      fontSize: 18,
+      fontSans: false,
+      theme: 'light'
+    };
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('books')) {
+            database.createObjectStore('books', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('files')) {
+            database.createObjectStore('files', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('meta')) {
+            database.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => {
+          db = req.result;
+          resolve(db);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(storeName, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function dbGet(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // Renderizar portada desde una página del PDF
+    async function renderPdfPageAsCover(arrayBuffer, pageNumber = 1) {
+      try {
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+        const pdf = await loadingTask.promise;
+        const safePage = Math.min(Math.max(1, pageNumber), pdf.numPages);
+        const page = await pdf.getPage(safePage);
+        const viewport = page.getViewport({ scale: 0.7 });
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        return {
+          coverDataUrl: canvas.toDataURL('image/jpeg', 0.82),
+          numPages: pdf.numPages
+        };
+      } catch (err) {
+        return { coverDataUrl: null, numPages: 1 };
+      }
+    }
+
+    // Importar archivos PDF
+    document.getElementById('importBtn').addEventListener('click', () => {
+      document.getElementById('pdfFileInput').click();
+    });
+
+    document.getElementById('pdfFileInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      showToast(`Importando ${files.length} archivo(s)...`);
+
+      for (const file of files) {
+        const buffer = await file.arrayBuffer();
+        const id = 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const { coverDataUrl, numPages } = await renderPdfPageAsCover(buffer, 1);
+
+        const defaultSection =
+          !['ALL', 'RECENT', 'FAV'].includes(state.activeFilter)
+            ? state.activeFilter
+            : 'General';
+
+        const bookMeta = {
+          id,
+          title: file.name.replace(/\.pdf$/i, ''),
+          author: 'Documento PDF',
+          section: defaultSection,
+          cover: coverDataUrl,
+          favorite: false,
+          currentPage: 1,
+          totalPages: numPages,
+          lastRead: Date.now(),
+          addedAt: Date.now()
+        };
+
+        await dbPut('files', { id, buffer });
+        await dbPut('books', bookMeta);
+      }
+
+      e.target.value = '';
+      await loadLibrary();
+      showToast('Libros guardados sin conexión');
+    });
+
+    // Renderizado de pestañas de secciones
+    function renderSections() {
+      const bar = document.getElementById('sectionsBar');
+      const staticTabs = [
+        { id: 'ALL', label: 'Todos' },
+        { id: 'RECENT', label: 'Recientes' },
+        { id: 'FAV', label: '★ Favoritos' }
+      ];
+
+      let html = staticTabs
+        .map(
+          (t) =>
+            `<button class="chip ${state.activeFilter === t.id ? 'active' : ''}" onclick="setFilter('${t.id}')">${t.label}</button>`
+        )
+        .join('');
+
+      html += state.sections
+        .map(
+          (sec) =>
+            `<button class="chip ${state.activeFilter === sec ? 'active' : ''}" onclick="setFilter('${sec.replace(/'/g, "\\'")}')">${sec}</button>`
+        )
+        .join('');
+
+      html += `<button class="chip chip-add" onclick="openModal('sectionModal')">+ Nueva sección</button>`;
+      bar.innerHTML = html;
+    }
+
+    function setFilter(filter) {
+      state.activeFilter = filter;
+      renderSections();
+      renderBooks();
+    }
+
+    // Renderizado de estantería de libros
+    function renderBooks() {
+      const container = document.getElementById('booksContainer');
+      const titleEl = document.getElementById('currentSectionTitle');
+      const countEl = document.getElementById('booksCount');
+
+      let filtered = [...state.books];
+
+      if (state.activeFilter === 'FAV') {
+        titleEl.textContent = 'Libros Favoritos';
+        filtered = filtered.filter((b) => b.favorite);
+      } else if (state.activeFilter === 'RECENT') {
+        titleEl.textContent = 'Leídos Recientemente';
+        filtered.sort((a, b) => (b.lastRead || 0) - (a.lastRead || 0));
+      } else if (state.activeFilter !== 'ALL') {
+        titleEl.textContent = `Sección: ${state.activeFilter}`;
+        filtered = filtered.filter((b) => b.section === state.activeFilter);
+      } else {
+        titleEl.textContent = 'Todos los libros';
+        filtered.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+      }
+
+      if (state.searchQuery.trim()) {
+        const q = state.searchQuery.toLowerCase();
+        filtered = filtered.filter(
+          (b) =>
+            b.title.toLowerCase().includes(q) ||
+            (b.author && b.author.toLowerCase().includes(q)) ||
+            (b.section && b.section.toLowerCase().includes(q))
+        );
+      }
+
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'libro' : 'libros'}`;
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h2>No hay libros en esta vista</h2>
+            <p>Importa tus archivos PDF desde tu dispositivo. Se guardarán localmente para leerlos sin internet y organizarlos por secciones.</p>
+            <button class="btn btn-primary" onclick="document.getElementById('pdfFileInput').click()">+ Importar mi primer PDF</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `<div class="books-grid">${filtered
+        .map((book) => {
+          const pct = Math.min(100, Math.round(((book.currentPage || 1) / (book.totalPages || 1)) * 100));
+          const coverHtml = book.cover
+            ? `<img src="${book.cover}" alt="${book.title}" loading="lazy" />`
+            : `<div class="cover-fallback">
+                <span class="tag">${book.section || 'PDF'}</span>
+                <span class="title">${book.title}</span>
+                <span class="author">${book.author || ''}</span>
+              </div>`;
+
+          return `
+            <article class="book-card">
+              <div class="cover-wrap" onclick="openReader('${book.id}')">
+                ${coverHtml}
+                <div class="card-badges" onclick="event.stopPropagation()">
+                  <button class="icon-btn ${book.favorite ? 'fav-active' : ''}" title="Favorito" onclick="toggleFavorite('${book.id}')">★</button>
+                  <button class="icon-btn" title="Organizar y portada" onclick="openEditBook('${book.id}')">⋮</button>
+                </div>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <div class="book-info">
+                <span class="book-section-label">${book.section || 'General'}</span>
+                <div class="book-title" onclick="openReader('${book.id}')">${book.title}</div>
+                <div class="book-meta">
+                  <span>Pág. ${book.currentPage || 1}/${book.totalPages || 1}</span>
+                  <span>${pct}%</span>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('')}</div>`;
+    }
+
+    async function toggleFavorite(id) {
+      const book = state.books.find((b) => b.id === id);
+      if (!book) return;
+      book.favorite = !book.favorite;
+      await dbPut('books', book);
+      renderBooks();
+    }
+
+    // Modales
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    document.getElementById('saveSectionBtn').addEventListener('click', async () => {
+      const input = document.getElementById('newSectionName');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!state.sections.includes(name)) {
+        state.sections.push(name);
+        await dbPut('meta', { key: 'sections', value: state.sections });
+      }
+      input.value = '';
+      closeModal('sectionModal');
+      setFilter(name);
+      showToast(`Sección "${name}" creada`);
+    });
+
+    function openEditBook(id) {
+      const book = state.books.find((b) => b.id === id);
+      if (!book) return;
+      document.getElementById('editBookId').value = book.id;
+      document.getElementById('editBookTitle').value = book.title;
+      document.getElementById('editBookAuthor').value = book.author || '';
+      document.getElementById('editCoverPage').value = 1;
+      document.getElementById('editCustomCoverInput').value = '';
+
+      const select = document.getElementById('editBookSection');
+      select.innerHTML = state.sections
+        .map((s) => `<option value="${s}" ${book.section === s ? 'selected' : ''}>${s}</option>`)
+        .join('');
+
+      openModal('editBookModal');
+    }
+
+    document.getElementById('renderCoverPageBtn').addEventListener('click', async () => {
+      const id = document.getElementById('editBookId').value;
+      const pageNum = parseInt(document.getElementById('editCoverPage').value, 10) || 1;
+      const book = state.books.find((b) => b.id === id);
+      const fileRecord = await dbGet('files', id);
+      if (!book || !fileRecord) return;
+
+      showToast('Generando portada...');
+      const { coverDataUrl } = await renderPdfPageAsCover(fileRecord.buffer, pageNum);
+      if (coverDataUrl) {
+        book.cover = coverDataUrl;
+        await dbPut('books', book);
+        renderBooks();
+        showToast(`Portada actualizada (Pág. ${pageNum})`);
+      }
+    });
+
+    document.getElementById('editCustomCoverInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const id = document.getElementById('editBookId').value;
+        const book = state.books.find((b) => b.id === id);
+        if (!book) return;
+        book.cover = reader.result;
+        await dbPut('books', book);
+        renderBooks();
+        showToast('Portada personalizada aplicada');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('saveBookBtn').addEventListener('click', async () => {
+      const id = document.getElementById('editBookId').value;
+      const book = state.books.find((b) => b.id === id);
+      if (!book) return;
+
+      book.title = document.getElementById('editBookTitle').value.trim() || book.title;
+      book.author = document.getElementById('editBookAuthor').value.trim();
+      book.section = document.getElementById('editBookSection').value;
+
+      await dbPut('books', book);
+      closeModal('editBookModal');
+      renderBooks();
+      showToast('Cambios guardados');
+    });
+
+    document.getElementById('deleteBookBtn').addEventListener('click', async () => {
+      const id = document.getElementById('editBookId').value;
+      await dbDelete('books', id);
+      await dbDelete('files', id);
+      closeModal('editBookModal');
+      await loadLibrary();
+      showToast('Libro eliminado');
+    });
+
+    // LECTOR DUAL PDF (TEXTO ADAPTABLE + PÁGINA PDF)
+    async function openReader(id) {
+      const book = state.books.find((b) => b.id === id);
+      const fileRecord = await dbGet('files', id);
+      if (!book || !fileRecord) {
+        showToast('No se encontró el archivo PDF local');
+        return;
+      }
+
+      state.currentBook = book;
+      book.lastRead = Date.now();
+      await dbPut('books', book);
+
+      document.getElementById('readerBookTitle').textContent = book.title;
+      document.getElementById('readerOverlay').classList.add('open');
+
+      const loadingTask = pdfjsLib.getDocument({ data: fileRecord.buffer.slice(0) });
+      state.pdfDoc = await loadingTask.promise;
+      state.totalPages = state.pdfDoc.numPages;
+      state.currentPage = Math.min(Math.max(1, book.currentPage || 1), state.totalPages);
+
+      await renderCurrentPage();
+    }
+
+    async function renderCurrentPage() {
+      if (!state.pdfDoc || !state.currentBook) return;
+
+      const page = await state.pdfDoc.getPage(state.currentPage);
+      document.getElementById('pageIndicator').textContent =
+        `Página ${state.currentPage} de ${state.totalPages}`;
+
+      state.currentBook.currentPage = state.currentPage;
+      state.currentBook.totalPages = state.totalPages;
+      await dbPut('books', state.currentBook);
+
+      document.getElementById('readerBody').scrollTop = 0;
+
+      if (state.readerMode === 'reflow') {
+        document.getElementById('reflowView').style.display = 'block';
+        document.getElementById('pdfView').style.display = 'none';
+        document.getElementById('reflowControls').style.display = 'flex';
+
+        const textContent = await page.getTextContent();
+        const items = textContent.items;
+        let paragraphs = [];
+        let currentPara = '';
+        let lastY = null;
+
+        for (const item of items) {
+          const str = item.str;
+          const y = item.transform ? item.transform[5] : null;
+          if (lastY !== null && y !== null && Math.abs(lastY - y) > 14) {
+            if (currentPara.trim()) paragraphs.push(currentPara.trim());
+            currentPara = str;
+          } else {
+            currentPara += (currentPara.endsWith('-') ? '' : ' ') + str;
+          }
+          lastY = y;
+        }
+        if (currentPara.trim()) paragraphs.push(currentPara.trim());
+
+        const reflowEl = document.getElementById('reflowView');
+        if (!paragraphs.length) {
+          reflowEl.innerHTML = `<p style="opacity:0.75; font-style:italic;">Esta página parece ser una imagen escaneada sin capa de texto. Cambia a <strong>Página PDF</strong> en la barra superior para verla ajustada a tu pantalla.</p>`;
+        } else {
+          reflowEl.innerHTML = paragraphs.map((p) => `<p>${p}</p>`).join('');
+        }
+      } else {
+        document.getElementById('reflowView').style.display = 'none';
+        document.getElementById('pdfView').style.display = 'flex';
+        document.getElementById('reflowControls').style.display = 'none';
+
+        const canvas = document.getElementById('pdfCanvas');
+        const ctx = canvas.getContext('2d');
+        const containerWidth = Math.min(window.innerWidth - 32, 840);
+        const unscaledViewport = page.getViewport({ scale: 1 });
+        const scale = (containerWidth / unscaledViewport.width) * (window.devicePixelRatio || 1);
+        const viewport = page.getViewport({ scale });
+
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      }
+    }
+
+    document.getElementById('modeReflowBtn').addEventListener('click', () => {
+      state.readerMode = 'reflow';
+      document.getElementById('modeReflowBtn').classList.add('active');
+      document.getElementById('modePdfBtn').classList.remove('active');
+      renderCurrentPage();
+    });
+
+    document.getElementById('modePdfBtn').addEventListener('click', () => {
+      state.readerMode = 'pdf';
+      document.getElementById('modePdfBtn').classList.add('active');
+      document.getElementById('modeReflowBtn').classList.remove('active');
+      renderCurrentPage();
+    });
+
+    document.getElementById('fontIncBtn').addEventListener('click', () => {
+      state.fontSize = Math.min(30, state.fontSize + 2);
+      document.getElementById('reflowView').style.fontSize = state.fontSize + 'px';
+    });
+
+    document.getElementById('fontDecBtn').addEventListener('click', () => {
+      state.fontSize = Math.max(13, state.fontSize - 2);
+      document.getElementById('reflowView').style.fontSize = state.fontSize + 'px';
+    });
+
+    document.getElementById('fontFamilyBtn').addEventListener('click', () => {
+      state.fontSans = !state.fontSans;
+      document.getElementById('reflowView').classList.toggle('sans', state.fontSans);
+    });
+
+    function setReaderTheme(theme) {
+      const overlay = document.getElementById('readerOverlay');
+      overlay.classList.remove('theme-sepia', 'theme-dark');
+      if (theme === 'sepia') overlay.classList.add('theme-sepia');
+      if (theme === 'dark') overlay.classList.add('theme-dark');
+    }
+
+    document.getElementById('prevPageBtn').addEventListener('click', () => {
+      if (state.currentPage > 1) {
+        state.currentPage--;
+        renderCurrentPage();
+      }
+    });
+
+    document.getElementById('nextPageBtn').addEventListener('click', () => {
+      if (state.currentPage < state.totalPages) {
+        state.currentPage++;
+        renderCurrentPage();
+      }
+    });
+
+    document.getElementById('closeReaderBtn').addEventListener('click', () => {
+      document.getElementById('readerOverlay').classList.remove('open');
+      renderBooks();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderBooks();
+    });
+
+    // Inicialización
+    async function loadLibrary() {
+      const savedSections = await dbGet('meta', 'sections');
+      if (savedSections && Array.isArray(savedSections.value)) {
+        state.sections = savedSections.value;
+      }
+      state.books = await dbGetAll('books');
+      renderSections();
+      renderBooks();
+    }
+
+    (async function init() {
+      await openDB();
+      await loadLibrary();
+    })();
+  </script>
+</body>
+</html>
