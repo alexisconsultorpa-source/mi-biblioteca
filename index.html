@@ -35,7 +35,6 @@
       flex-direction: column;
     }
 
-    /* HEADER */
     header {
       position: sticky;
       top: 0;
@@ -145,7 +144,6 @@
     }
     .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
 
-    /* SECCIONES */
     .sections-bar {
       max-width: 1120px;
       margin: 12px auto 0;
@@ -184,7 +182,6 @@
       background: #fffbeb;
     }
 
-    /* GRID DE LIBROS */
     main {
       max-width: 1120px;
       width: 100%;
@@ -349,7 +346,6 @@
       color: var(--text-muted);
     }
 
-    /* EMPTY STATE */
     .empty-state {
       text-align: center;
       padding: 56px 20px;
@@ -360,7 +356,6 @@
     .empty-state h2 { font-size: 18px; margin-bottom: 8px; }
     .empty-state p { font-size: 14px; color: var(--text-muted); margin-bottom: 18px; max-width: 420px; margin-inline: auto; }
 
-    /* MODALES */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -469,7 +464,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       padding: 8px 12px;
       border-bottom: 1px solid rgba(128, 128, 128, 0.15);
       flex-wrap: wrap;
@@ -477,27 +472,20 @@
     }
 
     .tool-pill {
-      border: 1px solid rgba(128, 128, 128, 0.3);
+      border: 1px solid rgba(128, 128, 128, 0.35);
       background: transparent;
       color: inherit;
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 8px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
 
-    .tool-pill.active-marker {
+    .tool-pill.marker-active {
       background: #d97706;
       border-color: #d97706;
       color: #fff;
-    }
-
-    .reader-hint {
-      text-align: center;
-      font-size: 11px;
-      opacity: 0.72;
-      padding: 4px 12px;
     }
 
     .reader-body {
@@ -521,31 +509,47 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
+    .reflow-container.marking-mode {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
     .reflow-para {
       position: relative;
       margin-bottom: 1.15em;
-      padding: 4px 8px 4px 28px;
+      padding: 6px 10px 6px 34px;
       border-radius: 8px;
       cursor: pointer;
       transition: background 0.15s ease;
     }
 
-    .reflow-para:hover {
-      background: rgba(217, 119, 6, 0.08);
-    }
-
     .reflow-para.has-marker {
-      background: rgba(217, 119, 6, 0.14);
+      background: rgba(217, 119, 6, 0.16);
       border-left: 3px solid #d97706;
     }
 
-    .para-bullet {
+    .para-mark-btn {
       position: absolute;
-      left: 8px;
-      top: 0.15em;
+      left: 6px;
+      top: 0.35em;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(217, 119, 6, 0.45);
+      background: rgba(217, 119, 6, 0.12);
       color: #d97706;
-      font-weight: 800;
-      font-size: 1.05em;
+      font-weight: 900;
+      font-size: 14px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .reflow-para.has-marker .para-mark-btn {
+      background: #d97706;
+      color: #fff;
+      border-color: #d97706;
     }
 
     .pdf-canvas-wrap {
@@ -582,13 +586,13 @@
     }
 
     .page-pin-dot {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 999px;
       background: #d97706;
       color: #fff;
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 14px;
+      font-weight: 900;
       display: grid;
       place-items: center;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
@@ -667,7 +671,6 @@
     <div id="booksContainer"></div>
   </main>
 
-  <!-- MODAL NUEVA SECCIÓN -->
   <div class="modal-backdrop" id="sectionModal">
     <div class="modal">
       <h3>Nueva sección temática</h3>
@@ -682,7 +685,6 @@
     </div>
   </div>
 
-  <!-- MODAL EDITAR LIBRO / PORTADA / SECCIÓN -->
   <div class="modal-backdrop" id="editBookModal">
     <div class="modal">
       <h3>Organizar libro</h3>
@@ -720,7 +722,6 @@
     </div>
   </div>
 
-  <!-- LECTOR DUAL -->
   <div class="reader-overlay" id="readerOverlay">
     <div class="reader-header">
       <button class="btn" id="closeReaderBtn">← Biblioteca</button>
@@ -732,6 +733,7 @@
     </div>
 
     <div class="reader-toolbar">
+      <button class="tool-pill" id="toggleMarkModeBtn">• Modo Marcar</button>
       <button class="tool-pill" id="jumpToMarkerBtn" style="display:none;">📍 Ir a marca</button>
       <button class="tool-pill" id="clearMarkerBtn" style="display:none;">✕ Quitar marca</button>
       <span id="reflowOnlyTools" style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -742,10 +744,6 @@
         <button class="tool-pill" onclick="setReaderTheme('sepia')">Sepia</button>
         <button class="tool-pill" onclick="setReaderTheme('dark')">Oscuro</button>
       </span>
-    </div>
-
-    <div class="reader-hint" id="readerHint">
-      Toca cualquier párrafo para poner o quitar tu punto de lectura.
     </div>
 
     <div class="reader-body" id="readerBody">
@@ -778,7 +776,9 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        navigator.serviceWorker.register('/sw.js').then((reg) => {
+          reg.update();
+        }).catch(() => {});
       });
     }
 
@@ -819,6 +819,7 @@
       currentPage: 1,
       totalPages: 1,
       readerMode: 'reflow',
+      markingMode: false,
       fontSize: 18,
       fontSans: false,
       theme: 'light',
@@ -1034,9 +1035,7 @@
       container.innerHTML = `<div class="books-grid">${filtered
         .map((book) => {
           const pct = Math.min(100, Math.round(((book.currentPage || 1) / (book.totalPages || 1)) * 100));
-          const markerTag = book.readingMarker
-            ? ` • 📍 Pág. ${book.readingMarker.page}`
-            : '';
+          const markerTag = book.readingMarker ? ` • 📍 Pág. ${book.readingMarker.page}` : '';
           const coverHtml = book.cover
             ? `<img src="${book.cover}" alt="${book.title}" loading="lazy" />`
             : `<div class="cover-fallback">
@@ -1177,6 +1176,13 @@
     function updateMarkerButtons() {
       const jumpBtn = document.getElementById('jumpToMarkerBtn');
       const clearBtn = document.getElementById('clearMarkerBtn');
+      const modeBtn = document.getElementById('toggleMarkModeBtn');
+      const reflowEl = document.getElementById('reflowView');
+
+      modeBtn.classList.toggle('marker-active', state.markingMode);
+      modeBtn.textContent = state.markingMode ? '• Marcando (Listo)' : '• Modo Marcar';
+      reflowEl.classList.toggle('marking-mode', state.markingMode);
+
       const marker = state.currentBook && state.currentBook.readingMarker;
       if (marker) {
         jumpBtn.style.display = 'inline-block';
@@ -1187,6 +1193,16 @@
         clearBtn.style.display = 'none';
       }
     }
+
+    document.getElementById('toggleMarkModeBtn').addEventListener('click', () => {
+      state.markingMode = !state.markingMode;
+      updateMarkerButtons();
+      showToast(
+        state.markingMode
+          ? 'Modo marcar activo: toca un párrafo o punto'
+          : 'Modo marcar desactivado'
+      );
+    });
 
     async function setParagraphMarker(paraIndex) {
       if (!state.currentBook) return;
@@ -1205,6 +1221,7 @@
         page: state.currentPage,
         paraIndex
       };
+      state.markingMode = false;
       await dbPut('books', state.currentBook);
       updateMarkerButtons();
       await renderCurrentPage();
@@ -1225,6 +1242,8 @@
 
     document.getElementById('pdfStage').addEventListener('click', async (e) => {
       if (!state.currentBook || state.readerMode !== 'pdf') return;
+      if (!state.markingMode && state.currentBook.readingMarker?.mode !== 'pdf') return;
+
       const rect = e.currentTarget.getBoundingClientRect();
       const xPct = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
       const yPct = Math.max(4, Math.min(98, ((e.clientY - rect.top) / rect.height) * 100));
@@ -1251,6 +1270,7 @@
         xPct,
         yPct
       };
+      state.markingMode = false;
       await dbPut('books', state.currentBook);
       updateMarkerButtons();
       renderPagePin();
@@ -1279,7 +1299,36 @@
       showToast('Marca eliminada');
     });
 
-    // LECTOR DUAL PDF
+    function buildParagraphs(items) {
+      let paragraphs = [];
+      let currentPara = '';
+      let lastY = null;
+
+      for (const item of items) {
+        const str = (item.str || '').trim();
+        if (!str) continue;
+        const y = item.transform ? item.transform[5] : null;
+        const height = item.height || 12;
+
+        if (lastY !== null && y !== null) {
+          const dy = Math.abs(lastY - y);
+          const endsSentence = /[.!?:;»”"]$/.test(currentPara.trim());
+          // Salto de párrafo real: separación vertical mayor o fin de oración con buen espacio
+          if (dy > height * 1.85 || (endsSentence && dy > height * 1.35)) {
+            if (currentPara.trim()) paragraphs.push(currentPara.trim());
+            currentPara = str;
+          } else {
+            currentPara += (currentPara.endsWith('-') ? '' : ' ') + str;
+          }
+        } else {
+          currentPara = str;
+        }
+        lastY = y;
+      }
+      if (currentPara.trim()) paragraphs.push(currentPara.trim());
+      return paragraphs;
+    }
+
     async function openReader(id) {
       const book = state.books.find((b) => b.id === id);
       const fileRecord = await dbGet('files', id);
@@ -1289,6 +1338,7 @@
       }
 
       state.currentBook = book;
+      state.markingMode = false;
       book.lastRead = Date.now();
       await dbPut('books', book);
 
@@ -1333,31 +1383,13 @@
         document.getElementById('reflowView').style.display = 'block';
         document.getElementById('pdfView').style.display = 'none';
         document.getElementById('reflowOnlyTools').style.display = 'inline-flex';
-        document.getElementById('readerHint').textContent =
-          'Toca cualquier párrafo para poner o quitar tu punto de lectura.';
 
         const textContent = await page.getTextContent();
-        const items = textContent.items;
-        let paragraphs = [];
-        let currentPara = '';
-        let lastY = null;
-
-        for (const item of items) {
-          const str = item.str;
-          const y = item.transform ? item.transform[5] : null;
-          if (lastY !== null && y !== null && Math.abs(lastY - y) > 14) {
-            if (currentPara.trim()) paragraphs.push(currentPara.trim());
-            currentPara = str;
-          } else {
-            currentPara += (currentPara.endsWith('-') ? '' : ' ') + str;
-          }
-          lastY = y;
-        }
-        if (currentPara.trim()) paragraphs.push(currentPara.trim());
+        const paragraphs = buildParagraphs(textContent.items);
 
         const reflowEl = document.getElementById('reflowView');
         if (!paragraphs.length) {
-          reflowEl.innerHTML = `<p style="opacity:0.75; font-style:italic; padding:12px;">Esta página parece ser una imagen escaneada sin capa de texto. Cambia a <strong>Página PDF</strong> en la barra superior para verla ajustada a tu pantalla y marcar puntos.</p>`;
+          reflowEl.innerHTML = `<p style="opacity:0.75; font-style:italic; padding:12px;">Esta página parece ser una imagen escaneada sin capa de texto. Cambia a <strong>Página PDF</strong> arriba para verla ajustada a tu pantalla.</p>`;
         } else {
           reflowEl.innerHTML = paragraphs
             .map((p, idx) => {
@@ -1366,9 +1398,10 @@
                 marker.mode === 'reflow' &&
                 marker.page === state.currentPage &&
                 marker.paraIndex === idx;
-              return `<div class="reflow-para ${isMarked ? 'has-marker' : ''}" data-para-idx="${idx}" onclick="setParagraphMarker(${idx})">${
-                isMarked ? '<span class="para-bullet">•</span>' : ''
-              }${p}</div>`;
+              return `<div class="reflow-para ${isMarked ? 'has-marker' : ''}" data-para-idx="${idx}" onclick="setParagraphMarker(${idx})">
+                <button type="button" class="para-mark-btn" title="Marcar este párrafo" onclick="event.stopPropagation(); setParagraphMarker(${idx})">•</button>
+                ${p}
+              </div>`;
             })
             .join('');
         }
@@ -1388,8 +1421,6 @@
         document.getElementById('reflowView').style.display = 'none';
         document.getElementById('pdfView').style.display = 'flex';
         document.getElementById('reflowOnlyTools').style.display = 'none';
-        document.getElementById('readerHint').textContent =
-          'Toca en cualquier parte de la página para colocar o quitar tu punto marcador.';
 
         const canvas = document.getElementById('pdfCanvas');
         const ctx = canvas.getContext('2d');
