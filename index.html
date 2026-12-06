@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
   <meta name="theme-color" content="#1e293b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -359,7 +359,7 @@
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.55);
-      z-index: 50;
+      z-index: 75;
       display: none;
       align-items: center;
       justify-content: center;
@@ -369,26 +369,28 @@
 
     .modal {
       background: var(--surface);
+      color: var(--text);
       border-radius: 16px;
       width: 100%;
-      max-width: 440px;
+      max-width: 480px;
       padding: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
       display: flex;
       flex-direction: column;
       gap: 14px;
-      max-height: 90vh;
+      max-height: 88vh;
       overflow-y: auto;
     }
 
     .modal h3 { font-size: 17px; font-weight: 700; }
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
-    .form-group input, .form-group select {
+    .form-group input, .form-group select, .form-group textarea {
       padding: 9px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       font-size: 14px;
+      font-family: inherit;
       background: var(--bg);
       color: var(--text);
     }
@@ -429,7 +431,7 @@
     .reader-title {
       font-size: 14px;
       font-weight: 700;
-      max-width: 220px;
+      max-width: 210px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -487,13 +489,20 @@
       color: #fff;
     }
 
+    .tool-pill.highlight-active {
+      background: #eab308;
+      border-color: #ca8a04;
+      color: #1e293b;
+    }
+
     .reader-body {
       flex: 1;
-      overflow-y: auto;
+      overflow: auto;
       padding: 16px 16px 40px;
       display: flex;
       justify-content: center;
-      touch-action: pan-y;
+      align-items: flex-start;
+      touch-action: pan-x pan-y;
     }
 
     .reflow-container {
@@ -524,8 +533,13 @@
     }
 
     .reflow-para.has-marker {
-      background: rgba(217, 119, 6, 0.16);
+      background: rgba(217, 119, 6, 0.14);
       border-left: 3px solid #d97706;
+    }
+
+    .reflow-para.is-highlighted {
+      background: rgba(250, 204, 21, 0.34);
+      box-shadow: inset 0 0 0 1px rgba(202, 138, 4, 0.25);
     }
 
     .para-mark-btn {
@@ -552,11 +566,20 @@
       border-color: #d97706;
     }
 
+    .para-note-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: rgba(217, 119, 6, 0.14);
+      border-left: 2px solid #d97706;
+    }
+
     .pdf-canvas-wrap {
       position: relative;
-      width: 100%;
-      max-width: 860px;
-      display: flex;
+      display: inline-flex;
       flex-direction: column;
       align-items: center;
     }
@@ -564,11 +587,9 @@
     .pdf-stage {
       position: relative;
       display: inline-block;
-      max-width: 100%;
     }
 
     .pdf-stage canvas {
-      max-width: 100%;
       height: auto !important;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
       border-radius: 4px;
@@ -603,6 +624,45 @@
       width: 3px;
       height: 8px;
       background: #d97706;
+    }
+
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .note-item {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .note-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-warm);
+    }
+
+    .note-excerpt {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(250, 204, 21, 0.25);
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+
+    .note-text {
+      font-size: 13px;
+      color: var(--text);
+      white-space: pre-wrap;
     }
 
     .reader-footer {
@@ -722,6 +782,42 @@
     </div>
   </div>
 
+  <!-- MODAL RESALTADO Y NOTA -->
+  <div class="modal-backdrop" id="noteModal">
+    <div class="modal">
+      <h3 id="noteModalTitle">Resaltar y anotar</h3>
+      <div id="noteQuoteBox" class="note-excerpt" style="display:none;"></div>
+      <div class="form-group">
+        <label style="flex-direction:row; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+          <input type="checkbox" id="noteHighlightCheckbox" checked />
+          Resaltar este párrafo / fragmento
+        </label>
+      </div>
+      <div class="form-group">
+        <label for="noteTextArea">Tu nota o comentario</label>
+        <textarea id="noteTextArea" rows="4" placeholder="Escribe tu nota aquí..."></textarea>
+      </div>
+      <div class="modal-actions" style="justify-content: space-between;">
+        <button class="btn btn-danger" type="button" id="deleteCurrentNoteBtn">Borrar resaltado / nota</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" type="button" onclick="closeModal('noteModal')">Cancelar</button>
+          <button class="btn btn-primary" type="button" id="saveNoteBtn">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LISTA DE NOTAS Y RESALTADOS DEL LIBRO -->
+  <div class="modal-backdrop" id="notesListModal">
+    <div class="modal">
+      <h3>Notas y resaltados del libro</h3>
+      <div id="notesListContainer" class="notes-list"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" onclick="closeModal('notesListModal')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="reader-overlay" id="readerOverlay">
     <div class="reader-header">
       <button class="btn" id="closeReaderBtn">← Biblioteca</button>
@@ -736,6 +832,11 @@
       <button class="tool-pill" id="toggleMarkModeBtn">• Modo Marcar</button>
       <button class="tool-pill" id="jumpToMarkerBtn" style="display:none;">📍 Ir a marca</button>
       <button class="tool-pill" id="clearMarkerBtn" style="display:none;">✕ Quitar marca</button>
+
+      <button class="tool-pill" id="toggleHighlightModeBtn">🖍 Resaltar / Nota</button>
+      <button class="tool-pill" id="addPageNoteBtn" style="display:none;">+ Nota en pág.</button>
+      <button class="tool-pill" id="openNotesListBtn">🗒 Notas (0)</button>
+
       <span id="reflowOnlyTools" style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">
         <button class="tool-pill" id="fontDecBtn">A-</button>
         <button class="tool-pill" id="fontIncBtn">A+</button>
@@ -743,6 +844,13 @@
         <button class="tool-pill" onclick="setReaderTheme('light')">Claro</button>
         <button class="tool-pill" onclick="setReaderTheme('sepia')">Sepia</button>
         <button class="tool-pill" onclick="setReaderTheme('dark')">Oscuro</button>
+      </span>
+
+      <span id="pdfZoomTools" style="display:none; align-items:center; gap:6px;">
+        <button class="tool-pill" id="zoomOutBtn">Zoom -</button>
+        <span id="zoomLabel" style="font-weight:700; min-width:44px; text-align:center;">100%</span>
+        <button class="tool-pill" id="zoomInBtn">Zoom +</button>
+        <button class="tool-pill" id="zoomResetBtn">100%</button>
       </span>
     </div>
 
@@ -820,10 +928,13 @@
       totalPages: 1,
       readerMode: 'reflow',
       markingMode: false,
+      highlightMode: false,
+      pdfZoom: 1,
       fontSize: 18,
       fontSans: false,
       theme: 'light',
-      scrollToMarkedPara: false
+      scrollToMarkedPara: false,
+      editingAnnotationId: null
     };
 
     function openDB() {
@@ -892,6 +1003,13 @@
       setTimeout(() => t.classList.remove('show'), 2400);
     }
 
+    function ensureAnnotations(book) {
+      if (!Array.isArray(book.annotations)) {
+        book.annotations = [];
+      }
+      return book.annotations;
+    }
+
     async function renderPdfPageAsCover(arrayBuffer, pageNumber = 1) {
       try {
         const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
@@ -943,6 +1061,7 @@
           currentPage: 1,
           totalPages: numPages,
           readingMarker: null,
+          annotations: [],
           lastRead: Date.now(),
           addedAt: Date.now()
         };
@@ -1036,6 +1155,8 @@
         .map((book) => {
           const pct = Math.min(100, Math.round(((book.currentPage || 1) / (book.totalPages || 1)) * 100));
           const markerTag = book.readingMarker ? ` • 📍 Pág. ${book.readingMarker.page}` : '';
+          const notesCount = ensureAnnotations(book).length;
+          const notesTag = notesCount ? ` • 🗒 ${notesCount}` : '';
           const coverHtml = book.cover
             ? `<img src="${book.cover}" alt="${book.title}" loading="lazy" />`
             : `<div class="cover-fallback">
@@ -1058,7 +1179,7 @@
                 <span class="book-section-label">${book.section || 'General'}</span>
                 <div class="book-title" onclick="openReader('${book.id}')">${book.title}</div>
                 <div class="book-meta">
-                  <span>Pág. ${book.currentPage || 1}/${book.totalPages || 1}${markerTag}</span>
+                  <span>Pág. ${book.currentPage || 1}/${book.totalPages || 1}${markerTag}${notesTag}</span>
                   <span>${pct}%</span>
                 </div>
               </div>
@@ -1172,6 +1293,202 @@
       showToast('Libro eliminado');
     });
 
+    // RESALTADOS Y NOTAS
+    function updateNotesCounter() {
+      const btn = document.getElementById('openNotesListBtn');
+      const count = state.currentBook ? ensureAnnotations(state.currentBook).length : 0;
+      btn.textContent = `🗒 Notas (${count})`;
+    }
+
+    function updateHighlightModeButton() {
+      const btn = document.getElementById('toggleHighlightModeBtn');
+      btn.classList.toggle('highlight-active', state.highlightMode);
+      btn.textContent = state.highlightMode ? '🖍 Resaltando (Listo)' : '🖍 Resaltar / Nota';
+    }
+
+    document.getElementById('toggleHighlightModeBtn').addEventListener('click', () => {
+      const selected = window.getSelection ? window.getSelection().toString().trim() : '';
+      if (selected.length > 2 && state.readerMode === 'reflow' && state.currentBook) {
+        openNoteModal({
+          paraIndex: null,
+          quote: selected.slice(0, 280),
+          highlighted: true,
+          note: ''
+        });
+        return;
+      }
+
+      state.highlightMode = !state.highlightMode;
+      if (state.highlightMode) state.markingMode = false;
+      updateMarkerButtons();
+      updateHighlightModeButton();
+      showToast(
+        state.highlightMode
+          ? 'Toca un párrafo para resaltar o escribir una nota'
+          : 'Modo resaltar desactivado'
+      );
+    });
+
+    document.getElementById('addPageNoteBtn').addEventListener('click', () => {
+      if (!state.currentBook) return;
+      openNoteModal({
+        paraIndex: null,
+        quote: `Página ${state.currentPage} (PDF original)`,
+        highlighted: false,
+        note: ''
+      });
+    });
+
+    function openNoteModal(existingOrDraft) {
+      if (!state.currentBook) return;
+      const annotations = ensureAnnotations(state.currentBook);
+      const found =
+        existingOrDraft.id
+          ? annotations.find((a) => a.id === existingOrDraft.id)
+          : existingOrDraft.paraIndex !== null && existingOrDraft.paraIndex !== undefined
+          ? annotations.find(
+              (a) => a.page === state.currentPage && a.paraIndex === existingOrDraft.paraIndex
+            )
+          : null;
+
+      const target = found || existingOrDraft;
+      state.editingAnnotationId = found ? found.id : null;
+
+      document.getElementById('noteModalTitle').textContent =
+        `Página ${state.currentPage} • Resaltado y nota`;
+
+      const quoteBox = document.getElementById('noteQuoteBox');
+      if (target.quote) {
+        quoteBox.style.display = 'block';
+        quoteBox.textContent = `“${target.quote}”`;
+      } else {
+        quoteBox.style.display = 'none';
+      }
+
+      document.getElementById('noteHighlightCheckbox').checked =
+        target.highlighted !== undefined ? !!target.highlighted : true;
+      document.getElementById('noteTextArea').value = target.note || '';
+      document.getElementById('deleteCurrentNoteBtn').style.display = found ? 'inline-flex' : 'none';
+
+      openModal('noteModal');
+    }
+
+    document.getElementById('saveNoteBtn').addEventListener('click', async () => {
+      if (!state.currentBook) return;
+      const annotations = ensureAnnotations(state.currentBook);
+      const highlighted = document.getElementById('noteHighlightCheckbox').checked;
+      const noteText = document.getElementById('noteTextArea').value.trim();
+      const quoteText = document.getElementById('noteQuoteBox').textContent.replace(/^“|”$/g, '').trim();
+
+      if (!highlighted && !noteText) {
+        if (state.editingAnnotationId) {
+          state.currentBook.annotations = annotations.filter((a) => a.id !== state.editingAnnotationId);
+        }
+      } else if (state.editingAnnotationId) {
+        const idx = annotations.findIndex((a) => a.id === state.editingAnnotationId);
+        if (idx !== -1) {
+          annotations[idx] = {
+            ...annotations[idx],
+            highlighted,
+            note: noteText,
+            updatedAt: Date.now()
+          };
+        }
+      } else {
+        const paraEl =
+          quoteText && state.readerMode === 'reflow'
+            ? Array.from(document.querySelectorAll('.reflow-para')).find((el) =>
+                el.dataset.fullText === quoteText
+              )
+            : null;
+        const paraIndex = paraEl ? parseInt(paraEl.dataset.paraIndex, 10) : null;
+
+        annotations.push({
+          id: 'ann_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          page: state.currentPage,
+          paraIndex,
+          quote: quoteText,
+          highlighted,
+          note: noteText,
+          createdAt: Date.now()
+        });
+      }
+
+      state.highlightMode = false;
+      updateHighlightModeButton();
+      updateNotesCounter();
+      await dbPut('books', state.currentBook);
+      closeModal('noteModal');
+      await renderCurrentPage();
+      showToast('Nota y resaltado guardados');
+    });
+
+    document.getElementById('deleteCurrentNoteBtn').addEventListener('click', async () => {
+      if (!state.currentBook || !state.editingAnnotationId) return;
+      state.currentBook.annotations = ensureAnnotations(state.currentBook).filter(
+        (a) => a.id !== state.editingAnnotationId
+      );
+      state.editingAnnotationId = null;
+      updateNotesCounter();
+      await dbPut('books', state.currentBook);
+      closeModal('noteModal');
+      await renderCurrentPage();
+      showToast('Nota eliminada');
+    });
+
+    document.getElementById('openNotesListBtn').addEventListener('click', () => {
+      if (!state.currentBook) return;
+      const listEl = document.getElementById('notesListContainer');
+      const annotations = [...ensureAnnotations(state.currentBook)].sort(
+        (a, b) => (a.page || 1) - (b.page || 1)
+      );
+
+      if (!annotations.length) {
+        listEl.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">Aún no tienes resaltados ni notas en este libro.</p>`;
+      } else {
+        listEl.innerHTML = annotations
+          .map(
+            (a) => `
+            <div class="note-item">
+              <div class="note-item-top">
+                <span>${a.highlighted ? '🖍 Resaltado' : '🗒 Nota'} • Pág. ${a.page}</span>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="tool-pill" onclick="jumpToAnnotation('${a.id}')">Ir</button>
+                  <button type="button" class="tool-pill" onclick="deleteAnnotationById('${a.id}')">✕</button>
+                </div>
+              </div>
+              ${a.quote ? `<div class="note-excerpt">${a.quote}</div>` : ''}
+              ${a.note ? `<div class="note-text">${a.note}</div>` : ''}
+            </div>
+          `
+          )
+          .join('');
+      }
+      openModal('notesListModal');
+    });
+
+    async function jumpToAnnotation(annId) {
+      if (!state.currentBook) return;
+      const ann = ensureAnnotations(state.currentBook).find((a) => a.id === annId);
+      if (!ann) return;
+      closeModal('notesListModal');
+      state.currentPage = Math.min(Math.max(1, ann.page || 1), state.totalPages);
+      await renderCurrentPage();
+      if (ann.paraIndex !== null && ann.paraIndex !== undefined) {
+        const el = document.querySelector(`.reflow-para[data-para-idx="${ann.paraIndex}"]`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    async function deleteAnnotationById(annId) {
+      if (!state.currentBook) return;
+      state.currentBook.annotations = ensureAnnotations(state.currentBook).filter((a) => a.id !== annId);
+      await dbPut('books', state.currentBook);
+      updateNotesCounter();
+      document.getElementById('openNotesListBtn').click();
+      await renderCurrentPage();
+    }
+
     // MARCADOR DE LECTURA
     function updateMarkerButtons() {
       const jumpBtn = document.getElementById('jumpToMarkerBtn');
@@ -1196,6 +1513,8 @@
 
     document.getElementById('toggleMarkModeBtn').addEventListener('click', () => {
       state.markingMode = !state.markingMode;
+      if (state.markingMode) state.highlightMode = false;
+      updateHighlightModeButton();
       updateMarkerButtons();
       showToast(
         state.markingMode
@@ -1204,8 +1523,24 @@
       );
     });
 
-    async function setParagraphMarker(paraIndex) {
+    async function handleReflowParagraphClick(paraIndex, fullText) {
       if (!state.currentBook) return;
+
+      if (state.highlightMode) {
+        const existing = ensureAnnotations(state.currentBook).find(
+          (a) => a.page === state.currentPage && a.paraIndex === paraIndex
+        );
+        openNoteModal(
+          existing || {
+            paraIndex,
+            quote: fullText.slice(0, 280),
+            highlighted: true,
+            note: ''
+          }
+        );
+        return;
+      }
+
       const current = state.currentBook.readingMarker;
       if (current && current.mode === 'reflow' && current.page === state.currentPage && current.paraIndex === paraIndex) {
         state.currentBook.readingMarker = null;
@@ -1299,7 +1634,6 @@
       showToast('Marca eliminada');
     });
 
-    // AGRUPACIÓN INTELIGENTE DE PÁRRAFOS (EVITA CORTES EN MITAD DE ORACIÓN)
     function buildParagraphs(items) {
       const cleanItems = items
         .map((it) => ({
@@ -1312,7 +1646,6 @@
 
       if (!cleanItems.length) return [];
 
-      // Calcular el interlineado normal de esta página para no romper párrafos con interlineado 1.5 o doble
       const lineGaps = [];
       for (let i = 1; i < cleanItems.length; i++) {
         if (cleanItems[i].y !== null && cleanItems[i - 1].y !== null) {
@@ -1325,7 +1658,6 @@
         ? lineGaps[Math.floor(lineGaps.length * 0.5)]
         : 16;
 
-      // Margen izquierdo habitual de las líneas
       const xValues = cleanItems.map((it) => it.x).sort((a, b) => a - b);
       const baseLeftX = xValues[Math.floor(xValues.length * 0.25)] || 0;
 
@@ -1337,7 +1669,6 @@
         const item = cleanItems[i];
         const dy = lastY !== null && item.y !== null ? Math.abs(lastY - item.y) : 0;
 
-        // Misma línea horizontal
         if (dy < 3) {
           currentPara += ' ' + item.str;
         } else {
@@ -1365,6 +1696,29 @@
       return paragraphs;
     }
 
+    // ZOOM EN PÁGINA PDF
+    function updateZoomLabel() {
+      document.getElementById('zoomLabel').textContent = `${Math.round(state.pdfZoom * 100)}%`;
+    }
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      state.pdfZoom = Math.min(2.5, Number((state.pdfZoom + 0.25).toFixed(2)));
+      updateZoomLabel();
+      renderCurrentPage();
+    });
+
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      state.pdfZoom = Math.max(0.75, Number((state.pdfZoom - 0.25).toFixed(2)));
+      updateZoomLabel();
+      renderCurrentPage();
+    });
+
+    document.getElementById('zoomResetBtn').addEventListener('click', () => {
+      state.pdfZoom = 1;
+      updateZoomLabel();
+      renderCurrentPage();
+    });
+
     async function openReader(id) {
       const book = state.books.find((b) => b.id === id);
       const fileRecord = await dbGet('files', id);
@@ -1373,8 +1727,15 @@
         return;
       }
 
+      ensureAnnotations(book);
       state.currentBook = book;
       state.markingMode = false;
+      state.highlightMode = false;
+      state.pdfZoom = 1;
+      updateZoomLabel();
+      updateHighlightModeButton();
+      updateNotesCounter();
+
       book.lastRead = Date.now();
       await dbPut('books', book);
 
@@ -1414,11 +1775,16 @@
       await dbPut('books', state.currentBook);
 
       const marker = state.currentBook.readingMarker;
+      const pageAnnotations = ensureAnnotations(state.currentBook).filter(
+        (a) => a.page === state.currentPage
+      );
 
       if (state.readerMode === 'reflow') {
         document.getElementById('reflowView').style.display = 'block';
         document.getElementById('pdfView').style.display = 'none';
         document.getElementById('reflowOnlyTools').style.display = 'inline-flex';
+        document.getElementById('pdfZoomTools').style.display = 'none';
+        document.getElementById('addPageNoteBtn').style.display = 'none';
 
         const textContent = await page.getTextContent();
         const paragraphs = buildParagraphs(textContent.items);
@@ -1434,9 +1800,17 @@
                 marker.mode === 'reflow' &&
                 marker.page === state.currentPage &&
                 marker.paraIndex === idx;
-              return `<div class="reflow-para ${isMarked ? 'has-marker' : ''}" data-para-idx="${idx}" onclick="setParagraphMarker(${idx})">
-                <button type="button" class="para-mark-btn" title="Marcar este párrafo" onclick="event.stopPropagation(); setParagraphMarker(${idx})">•</button>
+              const ann = pageAnnotations.find((a) => a.paraIndex === idx);
+              const isHighlighted = ann && ann.highlighted;
+              const noteBadge =
+                ann && ann.note
+                  ? `<div class="para-note-badge" onclick="event.stopPropagation(); openNoteModal({ id: '${ann.id}' })">🗒 ${ann.note}</div>`
+                  : '';
+              const safeAttr = p.replace(/"/g, '&quot;');
+              return `<div class="reflow-para ${isMarked ? 'has-marker' : ''} ${isHighlighted ? 'is-highlighted' : ''}" data-para-idx="${idx}" data-full-text="${safeAttr}" onclick="handleReflowParagraphClick(${idx}, this.dataset.fullText)">
+                <button type="button" class="para-mark-btn" title="Marcar este párrafo" onclick="event.stopPropagation(); handleReflowParagraphClick(${idx}, this.parentElement.dataset.fullText)">•</button>
                 ${p}
+                ${noteBadge}
               </div>`;
             })
             .join('');
@@ -1457,16 +1831,21 @@
         document.getElementById('reflowView').style.display = 'none';
         document.getElementById('pdfView').style.display = 'flex';
         document.getElementById('reflowOnlyTools').style.display = 'none';
+        document.getElementById('pdfZoomTools').style.display = 'inline-flex';
+        document.getElementById('addPageNoteBtn').style.display = 'inline-block';
 
         const canvas = document.getElementById('pdfCanvas');
         const ctx = canvas.getContext('2d');
-        const containerWidth = Math.min(window.innerWidth - 32, 840);
+        const baseWidth = Math.min(window.innerWidth - 32, 840);
         const unscaledViewport = page.getViewport({ scale: 1 });
-        const scale = (containerWidth / unscaledViewport.width) * (window.devicePixelRatio || 1);
+        const dpr = window.devicePixelRatio || 1;
+        const cssWidth = baseWidth * state.pdfZoom;
+        const scale = (cssWidth / unscaledViewport.width) * dpr;
         const viewport = page.getViewport({ scale });
 
         canvas.width = viewport.width;
         canvas.height = viewport.height;
+        canvas.style.width = `${cssWidth}px`;
         await page.render({ canvasContext: ctx, viewport }).promise;
         renderPagePin();
         document.getElementById('readerBody').scrollTop = 0;
@@ -1487,7 +1866,6 @@
       }
     }
 
-    // GESTOS DE DESLIZAR (SWIPE) PARA PASAR DE PÁGINA
     let touchStartX = 0;
     let touchStartY = 0;
     const readerBodyEl = document.getElementById('readerBody');
@@ -1501,10 +1879,13 @@
 
     readerBodyEl.addEventListener('touchend', (e) => {
       if (!touchStartX || e.changedTouches.length !== 1) return;
+      if (state.readerMode === 'pdf' && state.pdfZoom > 1.05) {
+        touchStartX = 0;
+        return;
+      }
       const diffX = e.changedTouches[0].clientX - touchStartX;
       const diffY = e.changedTouches[0].clientY - touchStartY;
 
-      // Solo cambia página si el deslizamiento horizontal es claro (> 65px) y predomina sobre el scroll vertical
       if (Math.abs(diffX) > 65 && Math.abs(diffX) > Math.abs(diffY) * 1.6) {
         const selection = window.getSelection();
         if (selection && selection.toString().trim().length > 0) {
