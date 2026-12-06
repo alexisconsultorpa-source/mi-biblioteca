@@ -359,7 +359,7 @@
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.55);
-      z-index: 75;
+      z-index: 85;
       display: none;
       align-items: center;
       justify-content: center;
@@ -420,22 +420,36 @@
     .reader-overlay.theme-dark { background: #111827; color: #e5e7eb; }
 
     .reader-header {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       padding: 10px 14px;
       border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-      flex-wrap: wrap;
+    }
+
+    .reader-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
     }
 
     .reader-title {
       font-size: 14px;
       font-weight: 700;
-      max-width: 210px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .reader-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .mode-switch {
@@ -450,11 +464,12 @@
       border: none;
       background: transparent;
       color: inherit;
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .mode-btn.active {
@@ -462,22 +477,72 @@
       color: #fff;
     }
 
-    .reader-toolbar {
+    .hamburger-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+      background: transparent;
+      color: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .hamburger-btn.has-active-tool {
+      border-color: #d97706;
+      color: #d97706;
+    }
+
+    /* MENÚ DESPLEGABLE DE 3 LÍNEAS */
+    .reader-drawer {
+      position: fixed;
+      top: 58px;
+      right: 12px;
+      width: min(320px, calc(100vw - 24px));
+      max-height: calc(100vh - 125px);
+      overflow-y: auto;
+      z-index: 72;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .reader-drawer.open { display: flex; }
+
+    .drawer-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .drawer-grid {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border-bottom: 1px solid rgba(128, 128, 128, 0.15);
       flex-wrap: wrap;
-      font-size: 12px;
+      gap: 6px;
+    }
+
+    .drawer-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
     }
 
     .tool-pill {
       border: 1px solid rgba(128, 128, 128, 0.35);
       background: transparent;
       color: inherit;
-      padding: 5px 10px;
+      padding: 6px 10px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 700;
@@ -825,37 +890,60 @@
 
   <div class="reader-overlay" id="readerOverlay">
     <div class="reader-header">
-      <button class="btn" id="closeReaderBtn">← Biblioteca</button>
-      <div class="reader-title" id="readerBookTitle">Título</div>
-      <div class="mode-switch">
-        <button class="mode-btn active" id="modeReflowBtn">Texto Adaptable</button>
-        <button class="mode-btn" id="modePdfBtn">Página PDF</button>
+      <div class="reader-header-left">
+        <button class="btn" id="closeReaderBtn">← Biblioteca</button>
+        <div class="reader-title" id="readerBookTitle">Título</div>
+      </div>
+      <div class="reader-header-right">
+        <div class="mode-switch">
+          <button class="mode-btn active" id="modeReflowBtn">Texto</button>
+          <button class="mode-btn" id="modePdfBtn">PDF</button>
+        </div>
+        <button type="button" class="hamburger-btn" id="menuToggleBtn" title="Menú de lectura">☰</button>
       </div>
     </div>
 
-    <div class="reader-toolbar">
-      <button class="tool-pill" id="toggleMarkModeBtn">• Modo Marcar</button>
-      <button class="tool-pill" id="jumpToMarkerBtn" style="display:none;">📍 Ir a marca</button>
-      <button class="tool-pill" id="clearMarkerBtn" style="display:none;">✕ Quitar marca</button>
+    <!-- MENÚ DESPLEGABLE DE 3 LÍNEAS -->
+    <div class="reader-drawer" id="readerDrawer">
+      <div class="drawer-group-title">Punto de lectura</div>
+      <div class="drawer-grid">
+        <button type="button" class="tool-pill" id="toggleMarkModeBtn">• Modo Marcar</button>
+        <button type="button" class="tool-pill" id="jumpToMarkerBtn" style="display:none;">📍 Ir a marca</button>
+        <button type="button" class="tool-pill" id="clearMarkerBtn" style="display:none;">✕ Quitar marca</button>
+      </div>
 
-      <button class="tool-pill" id="toggleHighlightModeBtn">🖍 Resaltar / Nota</button>
-      <button class="tool-pill" id="addPageNoteBtn" style="display:none;">+ Nota en pág.</button>
-      <button class="tool-pill" id="openNotesListBtn">🗒 Notas (0)</button>
+      <div class="drawer-divider"></div>
+      <div class="drawer-group-title">Resaltados y notas</div>
+      <div class="drawer-grid">
+        <button type="button" class="tool-pill" id="toggleHighlightModeBtn">🖍 Resaltar / Nota</button>
+        <button type="button" class="tool-pill" id="addPageNoteBtn" style="display:none;">+ Nota en pág.</button>
+        <button type="button" class="tool-pill" id="openNotesListBtn">🗒 Notas (0)</button>
+      </div>
 
-      <span id="reflowOnlyTools" style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">
-        <button class="tool-pill" id="fontDecBtn">A-</button>
-        <button class="tool-pill" id="fontIncBtn">A+</button>
-        <button class="tool-pill" id="fontFamilyBtn">Serif / Sans</button>
-        <button class="tool-pill" onclick="setReaderTheme('light')">Claro</button>
-        <button class="tool-pill" onclick="setReaderTheme('sepia')">Sepia</button>
-        <button class="tool-pill" onclick="setReaderTheme('dark')">Oscuro</button>
+      <span id="reflowOnlyTools" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="drawer-divider"></div>
+        <div class="drawer-group-title">Texto y tema</div>
+        <div class="drawer-grid">
+          <button type="button" class="tool-pill" id="fontDecBtn">A-</button>
+          <button type="button" class="tool-pill" id="fontIncBtn">A+</button>
+          <button type="button" class="tool-pill" id="fontFamilyBtn">Serif / Sans</button>
+        </div>
+        <div class="drawer-grid">
+          <button type="button" class="tool-pill" onclick="setReaderTheme('light')">Claro</button>
+          <button type="button" class="tool-pill" onclick="setReaderTheme('sepia')">Sepia</button>
+          <button type="button" class="tool-pill" onclick="setReaderTheme('dark')">Oscuro</button>
+        </div>
       </span>
 
-      <span id="pdfZoomTools" style="display:none; align-items:center; gap:6px;">
-        <button class="tool-pill" id="zoomOutBtn">Zoom -</button>
-        <span id="zoomLabel" style="font-weight:700; min-width:44px; text-align:center;">100%</span>
-        <button class="tool-pill" id="zoomInBtn">Zoom +</button>
-        <button class="tool-pill" id="zoomResetBtn">100%</button>
+      <span id="pdfZoomTools" style="display:none; flex-direction:column; gap:8px;">
+        <div class="drawer-divider"></div>
+        <div class="drawer-group-title">Zoom de página PDF</div>
+        <div class="drawer-grid" style="align-items:center;">
+          <button type="button" class="tool-pill" id="zoomOutBtn">Zoom -</button>
+          <span id="zoomLabel" style="font-weight:700; min-width:44px; text-align:center;">100%</span>
+          <button type="button" class="tool-pill" id="zoomInBtn">Zoom +</button>
+          <button type="button" class="tool-pill" id="zoomResetBtn">100%</button>
+        </div>
       </span>
     </div>
 
@@ -1015,6 +1103,36 @@
         book.annotations = [];
       }
       return book.annotations;
+    }
+
+    // MENÚ DE 3 LÍNEAS DEL LECTOR
+    const drawerEl = document.getElementById('readerDrawer');
+    const menuToggleBtn = document.getElementById('menuToggleBtn');
+
+    function setDrawerOpen(open) {
+      drawerEl.classList.toggle('open', open);
+    }
+
+    menuToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setDrawerOpen(!drawerEl.classList.contains('open'));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (
+        drawerEl.classList.contains('open') &&
+        !drawerEl.contains(e.target) &&
+        e.target !== menuToggleBtn
+      ) {
+        setDrawerOpen(false);
+      }
+    });
+
+    function syncMenuIndicator() {
+      menuToggleBtn.classList.toggle(
+        'has-active-tool',
+        state.markingMode || state.highlightMode
+      );
     }
 
     async function renderPdfPageAsCover(arrayBuffer, pageNumber = 1) {
@@ -1311,9 +1429,11 @@
       const btn = document.getElementById('toggleHighlightModeBtn');
       btn.classList.toggle('highlight-active', state.highlightMode);
       btn.textContent = state.highlightMode ? '🖍 Resaltando (Listo)' : '🖍 Resaltar / Nota';
+      syncMenuIndicator();
     }
 
     document.getElementById('toggleHighlightModeBtn').addEventListener('click', () => {
+      setDrawerOpen(false);
       const selected = window.getSelection ? window.getSelection().toString().trim() : '';
       if (selected.length > 2 && state.readerMode === 'reflow' && state.currentBook) {
         openNoteModal({
@@ -1338,6 +1458,7 @@
     });
 
     document.getElementById('addPageNoteBtn').addEventListener('click', () => {
+      setDrawerOpen(false);
       if (!state.currentBook) return;
       openNoteModal({
         page: state.currentPage,
@@ -1497,6 +1618,7 @@
     }
 
     document.getElementById('openNotesListBtn').addEventListener('click', () => {
+      setDrawerOpen(false);
       if (!state.currentBook) return;
       renderNotesListModal();
       openModal('notesListModal');
@@ -1534,6 +1656,7 @@
       modeBtn.classList.toggle('marker-active', state.markingMode);
       modeBtn.textContent = state.markingMode ? '• Marcando (Listo)' : '• Modo Marcar';
       reflowEl.classList.toggle('marking-mode', state.markingMode);
+      syncMenuIndicator();
 
       const marker = state.currentBook && state.currentBook.readingMarker;
       if (marker) {
@@ -1547,6 +1670,7 @@
     }
 
     document.getElementById('toggleMarkModeBtn').addEventListener('click', () => {
+      setDrawerOpen(false);
       state.markingMode = !state.markingMode;
       if (state.markingMode) state.highlightMode = false;
       updateHighlightModeButton();
@@ -1650,6 +1774,7 @@
     });
 
     document.getElementById('jumpToMarkerBtn').addEventListener('click', async () => {
+      setDrawerOpen(false);
       const marker = state.currentBook && state.currentBook.readingMarker;
       if (!marker) return;
       if (marker.mode === 'reflow' || marker.mode === 'pdf') {
@@ -1663,6 +1788,7 @@
     });
 
     document.getElementById('clearMarkerBtn').addEventListener('click', async () => {
+      setDrawerOpen(false);
       if (!state.currentBook) return;
       state.currentBook.readingMarker = null;
       await dbPut('books', state.currentBook);
@@ -1763,6 +1889,7 @@
         return;
       }
 
+      setDrawerOpen(false);
       ensureAnnotations(book);
       state.currentBook = book;
       state.markingMode = false;
@@ -1818,7 +1945,7 @@
       if (state.readerMode === 'reflow') {
         document.getElementById('reflowView').style.display = 'block';
         document.getElementById('pdfView').style.display = 'none';
-        document.getElementById('reflowOnlyTools').style.display = 'inline-flex';
+        document.getElementById('reflowOnlyTools').style.display = 'flex';
         document.getElementById('pdfZoomTools').style.display = 'none';
         document.getElementById('addPageNoteBtn').style.display = 'none';
 
@@ -1827,7 +1954,7 @@
 
         const reflowEl = document.getElementById('reflowView');
         if (!paragraphs.length) {
-          reflowEl.innerHTML = `<p style="opacity:0.75; font-style:italic; padding:12px;">Esta página parece ser una imagen escaneada sin capa de texto. Cambia a <strong>Página PDF</strong> arriba para verla ajustada a tu pantalla.</p>`;
+          reflowEl.innerHTML = `<p style="opacity:0.75; font-style:italic; padding:12px;">Esta página parece ser una imagen escaneada sin capa de texto. Cambia a <strong>PDF</strong> arriba para verla ajustada a tu pantalla.</p>`;
         } else {
           reflowEl.innerHTML = paragraphs
             .map((p, idx) => {
@@ -1867,7 +1994,7 @@
         document.getElementById('reflowView').style.display = 'none';
         document.getElementById('pdfView').style.display = 'flex';
         document.getElementById('reflowOnlyTools').style.display = 'none';
-        document.getElementById('pdfZoomTools').style.display = 'inline-flex';
+        document.getElementById('pdfZoomTools').style.display = 'flex';
         document.getElementById('addPageNoteBtn').style.display = 'inline-block';
 
         const canvas = document.getElementById('pdfCanvas');
@@ -1939,6 +2066,7 @@
     }, { passive: true });
 
     document.getElementById('modeReflowBtn').addEventListener('click', () => {
+      setDrawerOpen(false);
       state.readerMode = 'reflow';
       document.getElementById('modeReflowBtn').classList.add('active');
       document.getElementById('modePdfBtn').classList.remove('active');
@@ -1946,6 +2074,7 @@
     });
 
     document.getElementById('modePdfBtn').addEventListener('click', () => {
+      setDrawerOpen(false);
       state.readerMode = 'pdf';
       document.getElementById('modePdfBtn').classList.add('active');
       document.getElementById('modeReflowBtn').classList.remove('active');
@@ -1972,12 +2101,14 @@
       overlay.classList.remove('theme-sepia', 'theme-dark');
       if (theme === 'sepia') overlay.classList.add('theme-sepia');
       if (theme === 'dark') overlay.classList.add('theme-dark');
+      setDrawerOpen(false);
     }
 
     document.getElementById('prevPageBtn').addEventListener('click', goPrevPage);
     document.getElementById('nextPageBtn').addEventListener('click', goNextPage);
 
     document.getElementById('closeReaderBtn').addEventListener('click', () => {
+      setDrawerOpen(false);
       document.getElementById('readerOverlay').classList.remove('open');
       renderBooks();
     });
