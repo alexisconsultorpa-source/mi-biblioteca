@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biblioteca-pdf-v4';
+const CACHE_NAME = 'biblioteca-pdf-v5';
 const CORE_ASSETS = [
   '/',
   '/index.html',
