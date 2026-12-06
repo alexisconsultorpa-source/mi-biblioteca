@@ -7,7 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
-  <title>Mi Biblioteca PDF</title>
+  <link rel="icon" type="image/jpeg" href="/logobiblioteca.jpg" />
+  <link rel="apple-touch-icon" href="/logobiblioteca.jpg" />
+  <title>Mi Biblioteca PDF | ALR</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
@@ -61,16 +63,13 @@
       gap: 10px;
     }
 
-    .brand-icon {
-      width: 36px;
-      height: 36px;
+    .brand-logo {
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
       background: var(--accent);
-      color: #fbbf24;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 18px;
     }
 
     .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
@@ -494,13 +493,14 @@
       padding: 16px 16px 40px;
       display: flex;
       justify-content: center;
+      touch-action: pan-y;
     }
 
     .reflow-container {
       width: 100%;
       max-width: 680px;
       font-size: 18px;
-      line-height: 1.7;
+      line-height: 1.72;
       font-family: Georgia, "Times New Roman", serif;
       word-wrap: break-word;
     }
@@ -531,15 +531,15 @@
     .para-mark-btn {
       position: absolute;
       left: 6px;
-      top: 0.35em;
-      width: 22px;
-      height: 22px;
+      top: 0.42em;
+      width: 20px;
+      height: 20px;
       border-radius: 999px;
-      border: 1px solid rgba(217, 119, 6, 0.45);
-      background: rgba(217, 119, 6, 0.12);
+      border: 1px solid rgba(217, 119, 6, 0.4);
+      background: rgba(217, 119, 6, 0.1);
       color: #d97706;
       font-weight: 900;
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1;
       display: grid;
       place-items: center;
@@ -643,7 +643,7 @@
   <header>
     <div class="header-top">
       <div class="brand">
-        <div class="brand-icon">B</div>
+        <img src="/logobiblioteca.jpg" alt="Logo Biblioteca ALR" class="brand-logo" />
         <div>
           <h1>Mi Biblioteca PDF</h1>
         </div>
@@ -1299,32 +1299,68 @@
       showToast('Marca eliminada');
     });
 
+    // AGRUPACIÓN INTELIGENTE DE PÁRRAFOS (EVITA CORTES EN MITAD DE ORACIÓN)
     function buildParagraphs(items) {
-      let paragraphs = [];
-      let currentPara = '';
-      let lastY = null;
+      const cleanItems = items
+        .map((it) => ({
+          str: (it.str || '').trim(),
+          x: it.transform ? it.transform[4] : 0,
+          y: it.transform ? it.transform[5] : null,
+          h: it.height || (it.transform ? Math.abs(it.transform[3]) : 12)
+        }))
+        .filter((it) => it.str.length > 0);
 
-      for (const item of items) {
-        const str = (item.str || '').trim();
-        if (!str) continue;
-        const y = item.transform ? item.transform[5] : null;
-        const height = item.height || 12;
+      if (!cleanItems.length) return [];
 
-        if (lastY !== null && y !== null) {
-          const dy = Math.abs(lastY - y);
-          const endsSentence = /[.!?:;»”"]$/.test(currentPara.trim());
-          // Salto de párrafo real: separación vertical mayor o fin de oración con buen espacio
-          if (dy > height * 1.85 || (endsSentence && dy > height * 1.35)) {
-            if (currentPara.trim()) paragraphs.push(currentPara.trim());
-            currentPara = str;
-          } else {
-            currentPara += (currentPara.endsWith('-') ? '' : ' ') + str;
-          }
-        } else {
-          currentPara = str;
+      // Calcular el interlineado normal de esta página para no romper párrafos con interlineado 1.5 o doble
+      const lineGaps = [];
+      for (let i = 1; i < cleanItems.length; i++) {
+        if (cleanItems[i].y !== null && cleanItems[i - 1].y !== null) {
+          const gap = Math.abs(cleanItems[i - 1].y - cleanItems[i].y);
+          if (gap > 2 && gap < 45) lineGaps.push(gap);
         }
-        lastY = y;
       }
+      lineGaps.sort((a, b) => a - b);
+      const normalLineGap = lineGaps.length
+        ? lineGaps[Math.floor(lineGaps.length * 0.5)]
+        : 16;
+
+      // Margen izquierdo habitual de las líneas
+      const xValues = cleanItems.map((it) => it.x).sort((a, b) => a - b);
+      const baseLeftX = xValues[Math.floor(xValues.length * 0.25)] || 0;
+
+      let paragraphs = [];
+      let currentPara = cleanItems[0].str;
+      let lastY = cleanItems[0].y;
+
+      for (let i = 1; i < cleanItems.length; i++) {
+        const item = cleanItems[i];
+        const dy = lastY !== null && item.y !== null ? Math.abs(lastY - item.y) : 0;
+
+        // Misma línea horizontal
+        if (dy < 3) {
+          currentPara += ' ' + item.str;
+        } else {
+          const prevText = currentPara.trim();
+          const endsWithTerminal = /[.!?»”"]$/.test(prevText);
+          const startsIndented = item.x - baseLeftX > 12;
+          const isBigVerticalBreak = dy > normalLineGap * 1.48;
+          const isNormalBreakAfterSentence = endsWithTerminal && (dy > normalLineGap * 1.15 || startsIndented);
+
+          if (isBigVerticalBreak || isNormalBreakAfterSentence) {
+            if (prevText) paragraphs.push(prevText);
+            currentPara = item.str;
+          } else {
+            if (prevText.endsWith('-')) {
+              currentPara = prevText.slice(0, -1) + item.str;
+            } else {
+              currentPara = prevText + ' ' + item.str;
+            }
+          }
+        }
+        lastY = item.y;
+      }
+
       if (currentPara.trim()) paragraphs.push(currentPara.trim());
       return paragraphs;
     }
@@ -1437,6 +1473,54 @@
       }
     }
 
+    function goPrevPage() {
+      if (state.currentPage > 1) {
+        state.currentPage--;
+        renderCurrentPage();
+      }
+    }
+
+    function goNextPage() {
+      if (state.currentPage < state.totalPages) {
+        state.currentPage++;
+        renderCurrentPage();
+      }
+    }
+
+    // GESTOS DE DESLIZAR (SWIPE) PARA PASAR DE PÁGINA
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const readerBodyEl = document.getElementById('readerBody');
+
+    readerBodyEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    readerBodyEl.addEventListener('touchend', (e) => {
+      if (!touchStartX || e.changedTouches.length !== 1) return;
+      const diffX = e.changedTouches[0].clientX - touchStartX;
+      const diffY = e.changedTouches[0].clientY - touchStartY;
+
+      // Solo cambia página si el deslizamiento horizontal es claro (> 65px) y predomina sobre el scroll vertical
+      if (Math.abs(diffX) > 65 && Math.abs(diffX) > Math.abs(diffY) * 1.6) {
+        const selection = window.getSelection();
+        if (selection && selection.toString().trim().length > 0) {
+          touchStartX = 0;
+          return;
+        }
+        if (diffX < 0) {
+          goNextPage();
+        } else {
+          goPrevPage();
+        }
+      }
+      touchStartX = 0;
+      touchStartY = 0;
+    }, { passive: true });
+
     document.getElementById('modeReflowBtn').addEventListener('click', () => {
       state.readerMode = 'reflow';
       document.getElementById('modeReflowBtn').classList.add('active');
@@ -1473,19 +1557,8 @@
       if (theme === 'dark') overlay.classList.add('theme-dark');
     }
 
-    document.getElementById('prevPageBtn').addEventListener('click', () => {
-      if (state.currentPage > 1) {
-        state.currentPage--;
-        renderCurrentPage();
-      }
-    });
-
-    document.getElementById('nextPageBtn').addEventListener('click', () => {
-      if (state.currentPage < state.totalPages) {
-        state.currentPage++;
-        renderCurrentPage();
-      }
-    });
+    document.getElementById('prevPageBtn').addEventListener('click', goPrevPage);
+    document.getElementById('nextPageBtn').addEventListener('click', goNextPage);
 
     document.getElementById('closeReaderBtn').addEventListener('click', () => {
       document.getElementById('readerOverlay').classList.remove('open');
