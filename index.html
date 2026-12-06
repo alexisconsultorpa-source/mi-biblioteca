@@ -382,6 +382,30 @@
       overflow-y: auto;
     }
 
+    /* MODAL DE NOTAS CON CABECERA FIJA */
+    .modal.modal-fixed-header {
+      padding: 0;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    .modal-fixed-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .modal-fixed-body {
+      padding: 16px 18px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
     .modal h3 { font-size: 17px; font-weight: 700; }
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
@@ -547,6 +571,12 @@
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .tool-pill.danger-pill {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
     }
 
     .tool-pill.marker-active {
@@ -877,13 +907,15 @@
     </div>
   </div>
 
-  <!-- MODAL LISTA DE NOTAS Y RESALTADOS DEL LIBRO -->
+  <!-- MODAL LISTA DE NOTAS Y RESALTADOS DEL LIBRO (ENCABEZADO FIJO) -->
   <div class="modal-backdrop" id="notesListModal">
-    <div class="modal">
-      <h3>Notas y resaltados del libro</h3>
-      <div id="notesListContainer" class="notes-list"></div>
-      <div class="modal-actions">
-        <button class="btn btn-primary" type="button" onclick="closeModal('notesListModal')">Cerrar</button>
+    <div class="modal modal-fixed-header">
+      <div class="modal-fixed-top">
+        <h3>Notas y resaltados del libro</h3>
+        <button class="btn" type="button" onclick="closeModal('notesListModal')">✕ Cerrar</button>
+      </div>
+      <div class="modal-fixed-body">
+        <div id="notesListContainer" class="notes-list"></div>
       </div>
     </div>
   </div>
@@ -1105,7 +1137,6 @@
       return book.annotations;
     }
 
-    // MENÚ DE 3 LÍNEAS DEL LECTOR
     const drawerEl = document.getElementById('readerDrawer');
     const menuToggleBtn = document.getElementById('menuToggleBtn');
 
@@ -1411,6 +1442,9 @@
 
     document.getElementById('deleteBookBtn').addEventListener('click', async () => {
       const id = document.getElementById('editBookId').value;
+      if (!confirm('¿Estás seguro de que deseas eliminar este libro de tu biblioteca local?')) {
+        return;
+      }
       await dbDelete('books', id);
       await dbDelete('files', id);
       closeModal('editBookModal');
@@ -1418,7 +1452,7 @@
       showToast('Libro eliminado');
     });
 
-    // RESALTADOS Y NOTAS (CREAR Y EDITAR)
+    // RESALTADOS Y NOTAS (CREAR, EDITAR Y ELIMINAR CON CONFIRMACIÓN)
     function updateNotesCounter() {
       const btn = document.getElementById('openNotesListBtn');
       const count = state.currentBook ? ensureAnnotations(state.currentBook).length : 0;
@@ -1538,6 +1572,9 @@
 
       if (!highlighted && !noteText) {
         if (state.editingAnnotationId) {
+          if (!confirm('¿Estás seguro de que deseas eliminar esta nota y resaltado?')) {
+            return;
+          }
           state.currentBook.annotations = annotations.filter((a) => a.id !== state.editingAnnotationId);
         }
       } else if (state.editingAnnotationId) {
@@ -1575,6 +1612,9 @@
 
     document.getElementById('deleteCurrentNoteBtn').addEventListener('click', async () => {
       if (!state.currentBook || !state.editingAnnotationId) return;
+      if (!confirm('¿Estás seguro de que deseas eliminar esta nota?')) {
+        return;
+      }
       state.currentBook.annotations = ensureAnnotations(state.currentBook).filter(
         (a) => a.id !== state.editingAnnotationId
       );
@@ -1605,7 +1645,7 @@
                 <div style="display:flex; gap:6px;">
                   <button type="button" class="tool-pill" onclick="editAnnotationFromList('${a.id}')">✎ Editar</button>
                   <button type="button" class="tool-pill" onclick="jumpToAnnotation('${a.id}')">Ir</button>
-                  <button type="button" class="tool-pill" onclick="deleteAnnotationById('${a.id}')">✕</button>
+                  <button type="button" class="tool-pill danger-pill" title="Eliminar nota" onclick="deleteAnnotationById('${a.id}')">✕</button>
                 </div>
               </div>
               ${a.quote ? `<div class="note-excerpt">${a.quote}</div>` : ''}
@@ -1639,11 +1679,15 @@
 
     async function deleteAnnotationById(annId) {
       if (!state.currentBook) return;
+      if (!confirm('¿Estás seguro de que deseas eliminar esta nota?')) {
+        return;
+      }
       state.currentBook.annotations = ensureAnnotations(state.currentBook).filter((a) => a.id !== annId);
       await dbPut('books', state.currentBook);
       updateNotesCounter();
       renderNotesListModal();
       await renderCurrentPage();
+      showToast('Nota eliminada');
     }
 
     // MARCADOR DE LECTURA
