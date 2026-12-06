@@ -1,8 +1,9 @@
-const CACHE_NAME = 'biblioteca-pdf-v2';
+const CACHE_NAME = 'biblioteca-pdf-v3';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/logobiblioteca.jpg',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
 ];
